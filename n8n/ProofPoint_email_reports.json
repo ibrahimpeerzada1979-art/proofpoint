@@ -170,7 +170,7 @@
       "credentials": {
         "microsoftOutlookOAuth2Api": {
           "id": "",
-          "name": "Outlook (ibrahim.peerzada@hotmail.com)"
+          "name": "Outlook (your mailbox)"
         }
       },
       "onError": "continueErrorOutput",
