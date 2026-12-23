@@ -1,0 +1,7 @@
+id,name,company_type,email,phone,city,country_id,comment
+pp_v_sunfield,Sunfield Solar PPA LLC,company,ppa@sunfield-solar.example.com,+971 2 555 0101,Abu Dhabi,United Arab Emirates,ProofPoint demo vendor (fictional)
+pp_v_gulfgreen,Gulf Green Power Trading FZE,company,sales@gulfgreen.example.com,+971 4 555 0102,Dubai,United Arab Emirates,ProofPoint demo vendor (fictional)
+pp_v_citygrid,CityGrid Utilities PJSC,company,billing@citygrid.example.com,+971 2 555 0103,Abu Dhabi,United Arab Emirates,ProofPoint demo vendor (fictional)
+pp_v_falcon,Falcon Metering Services LLC,company,orders@falconmeter.example.com,+971 2 555 0104,Abu Dhabi,United Arab Emirates,ProofPoint demo vendor (fictional)
+pp_v_oasis,Oasis Assurance Partners,company,audit@oasisassure.example.com,+971 4 555 0105,Dubai,United Arab Emirates,ProofPoint demo vendor (fictional)
+pp_v_alnoor,Al Noor Fuel Supplies LLC,company,fuel@alnoor-fuel.example.com,+971 6 555 0106,Sharjah,United Arab Emirates,ProofPoint demo vendor (fictional)

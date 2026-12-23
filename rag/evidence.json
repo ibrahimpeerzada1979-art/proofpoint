@@ -1,0 +1,201 @@
+{
+ "docs": [
+  {
+   "doc_id": "DEMO-IREC-AE-SFS1-2026Q1",
+   "title": "Certificate redemption statement DEMO-IREC-AE-SFS1-2026Q1",
+   "doc_type": "certificate",
+   "source_file": "certificates/DEMO-IREC-AE-SFS1-2026Q1.pdf",
+   "issuer": "Demo I-REC style registry (fictional)",
+   "linked_refs": [
+    "PPA-SUN-2026-Q1",
+    "P00002",
+    "DEMO-IREC-AE-SFS1-2026Q1"
+   ]
+  },
+  {
+   "doc_id": "DEMO-IREC-AE-SFS1-2026Q2",
+   "title": "Certificate redemption statement DEMO-IREC-AE-SFS1-2026Q2",
+   "doc_type": "certificate",
+   "source_file": "certificates/DEMO-IREC-AE-SFS1-2026Q2.pdf",
+   "issuer": "Demo I-REC style registry (fictional)",
+   "linked_refs": [
+    "PPA-SUN-2026-Q2",
+    "P00003",
+    "DEMO-IREC-AE-SFS1-2026Q2"
+   ]
+  },
+  {
+   "doc_id": "DEMO-IREC-AE-SFS1-2026Q3",
+   "title": "Certificate redemption statement DEMO-IREC-AE-SFS1-2026Q3",
+   "doc_type": "certificate",
+   "source_file": "certificates/DEMO-IREC-AE-SFS1-2026Q3.pdf",
+   "issuer": "Demo I-REC style registry (fictional)",
+   "linked_refs": [
+    "PPA-SUN-2026-Q3",
+    "P00004",
+    "DEMO-IREC-AE-SFS1-2026Q3"
+   ]
+  },
+  {
+   "doc_id": "DEMO-IREC-AE-SFS1-2026Q4",
+   "title": "Certificate redemption statement DEMO-IREC-AE-SFS1-2026Q4",
+   "doc_type": "certificate",
+   "source_file": "certificates/DEMO-IREC-AE-SFS1-2026Q4.pdf",
+   "issuer": "Demo I-REC style registry (fictional)",
+   "linked_refs": [
+    "PPA-SUN-2026-Q4",
+    "P00005",
+    "DEMO-IREC-AE-SFS1-2026Q4"
+   ]
+  },
+  {
+   "doc_id": "DEMO-OAP-GHG-2026-LA",
+   "title": "Independent limited assurance statement, 2026 GHG statement",
+   "doc_type": "assurance",
+   "source_file": "third-party/DEMO-OAP-GHG-2026-LA.pdf",
+   "issuer": "Oasis Assurance Partners (fictional)",
+   "linked_refs": [
+    "OAP-GHG-2026",
+    "P00011",
+    "P00006",
+    "GGP-SPOT-0917"
+   ]
+  },
+  {
+   "doc_id": "DEMO-OAP-ISO14001-2026-SA1",
+   "title": "ISO 14001 surveillance audit report, 2026",
+   "doc_type": "audit",
+   "source_file": "third-party/DEMO-OAP-ISO14001-2026-SA1.pdf",
+   "issuer": "Oasis Assurance Partners (fictional)",
+   "linked_refs": [
+    "OAP-ISO-2026",
+    "P00010",
+    "P00008",
+    "P00006",
+    "GGP-SPOT-0917"
+   ]
+  }
+ ],
+ "chunks": [
+  {
+   "doc_id": "DEMO-IREC-AE-SFS1-2026Q1",
+   "page": 1,
+   "section": "Certificate details",
+   "content": "Energy attribute certificate DEMO-IREC-AE-SFS1-2026Q1, serial range SFS1-2026-000001 to SFS1-2026-000300, 300 MWh of Solar PV electricity generated at Sunfield Solar Park 1 (fictional), United Arab Emirates, between 2026-01-01 and 2026-03-31. Seller: Sunfield Solar PPA LLC. Status: Redeemed on 2026-04-15. Contract reference PPA-SUN-2026-Q1, Odoo purchase order P00002."
+  },
+  {
+   "doc_id": "DEMO-IREC-AE-SFS1-2026Q1",
+   "page": 1,
+   "section": "Statement",
+   "content": "The certificates in the serial range SFS1-2026-000001 to SFS1-2026-000300, representing 300 MWh of electricity generated from solar PV at Sunfield Solar Park 1 (fictional) between 2026-01-01 and 2026-03-31, have been redeemed on behalf of ProofPoint for consumption at HQ site, Abu Dhabi. Redeemed certificates are cancelled in the registry and cannot be transferred or claimed again."
+  },
+  {
+   "doc_id": "DEMO-IREC-AE-SFS1-2026Q2",
+   "page": 1,
+   "section": "Certificate details",
+   "content": "Energy attribute certificate DEMO-IREC-AE-SFS1-2026Q2, serial range SFS1-2026-000301 to SFS1-2026-000600, 300 MWh of Solar PV electricity generated at Sunfield Solar Park 1 (fictional), United Arab Emirates, between 2026-04-01 and 2026-06-30. Seller: Sunfield Solar PPA LLC. Status: Redeemed on 2026-07-15. Contract reference PPA-SUN-2026-Q2, Odoo purchase order P00003."
+  },
+  {
+   "doc_id": "DEMO-IREC-AE-SFS1-2026Q2",
+   "page": 1,
+   "section": "Statement",
+   "content": "The certificates in the serial range SFS1-2026-000301 to SFS1-2026-000600, representing 300 MWh of electricity generated from solar PV at Sunfield Solar Park 1 (fictional) between 2026-04-01 and 2026-06-30, have been redeemed on behalf of ProofPoint for consumption at HQ site, Abu Dhabi. Redeemed certificates are cancelled in the registry and cannot be transferred or claimed again."
+  },
+  {
+   "doc_id": "DEMO-IREC-AE-SFS1-2026Q3",
+   "page": 1,
+   "section": "Certificate details",
+   "content": "Energy attribute certificate DEMO-IREC-AE-SFS1-2026Q3, serial range SFS1-2026-000601 to SFS1-2026-000900, 300 MWh of Solar PV electricity generated at Sunfield Solar Park 1 (fictional), United Arab Emirates, between 2026-07-01 and 2026-09-30. Seller: Sunfield Solar PPA LLC. Status: Redeemed on 2026-10-15. Contract reference PPA-SUN-2026-Q3, Odoo purchase order P00004."
+  },
+  {
+   "doc_id": "DEMO-IREC-AE-SFS1-2026Q3",
+   "page": 1,
+   "section": "Statement",
+   "content": "The certificates in the serial range SFS1-2026-000601 to SFS1-2026-000900, representing 300 MWh of electricity generated from solar PV at Sunfield Solar Park 1 (fictional) between 2026-07-01 and 2026-09-30, have been redeemed on behalf of ProofPoint for consumption at HQ site, Abu Dhabi. Redeemed certificates are cancelled in the registry and cannot be transferred or claimed again."
+  },
+  {
+   "doc_id": "DEMO-IREC-AE-SFS1-2026Q4",
+   "page": 1,
+   "section": "Certificate details",
+   "content": "Energy attribute certificate DEMO-IREC-AE-SFS1-2026Q4, serial range SFS1-2026-000901 to SFS1-2026-001150, 250 MWh of Solar PV electricity generated at Sunfield Solar Park 1 (fictional), United Arab Emirates, between 2026-10-01 and 2026-12-31. Seller: Sunfield Solar PPA LLC. Status: Redeemed on 2027-01-15. Contract reference PPA-SUN-2026-Q4, Odoo purchase order P00005."
+  },
+  {
+   "doc_id": "DEMO-IREC-AE-SFS1-2026Q4",
+   "page": 1,
+   "section": "Statement",
+   "content": "The certificates in the serial range SFS1-2026-000901 to SFS1-2026-001150, representing 250 MWh of electricity generated from solar PV at Sunfield Solar Park 1 (fictional) between 2026-10-01 and 2026-12-31, have been redeemed on behalf of ProofPoint for consumption at HQ site, Abu Dhabi. Redeemed certificates are cancelled in the registry and cannot be transferred or claimed again."
+  },
+  {
+   "doc_id": "DEMO-OAP-GHG-2026-LA",
+   "page": 1,
+   "section": "Subject matter",
+   "content": "We were engaged to provide limited assurance on ProofPoint's 2026 greenhouse gas (GHG) statement for the HQ site, Abu Dhabi: Scope 1 stationary combustion (diesel) 20.6 tCO2e; Scope 2 location-based 1,708.2 tCO2e; Scope 2 market-based 1,170.0 tCO2e. Contract reference OAP-GHG-2026, Odoo purchase order P00011."
+  },
+  {
+   "doc_id": "DEMO-OAP-GHG-2026-LA",
+   "page": 1,
+   "section": "Criteria and standards",
+   "content": "The GHG statement was prepared using the GHG Protocol Corporate Standard and Scope 2 Guidance. The engagement was planned with reference to ISAE 3410 and ISO 14064-3. Emission factors used: Ember 2024 UAE grid intensity (0.468 kgCO2e/kWh) and UK Government 2025 conversion factors for diesel (2.57082 kgCO2e/litre)."
+  },
+  {
+   "doc_id": "DEMO-OAP-GHG-2026-LA",
+   "page": 1,
+   "section": "Work performed",
+   "content": "Our procedures included: agreeing fuel and electricity quantities to purchase orders P00002 to P00009; reconciling metered totals for meters MTR-HQ-PV-01 (1,150 MWh) and MTR-HQ-GRID-01 (2,500 MWh) to supplier volumes; inspecting four certificate redemption statements DEMO-IREC-AE-SFS1-2026Q1 to Q4 (serials SFS1-2026-000001 to 001150, 1,150 MWh, redeemed for ProofPoint, HQ site, 2026); and recalculating emissions."
+  },
+  {
+   "doc_id": "DEMO-OAP-GHG-2026-LA",
+   "page": 1,
+   "section": "Conclusion",
+   "content": "Based on the procedures performed and the evidence obtained, nothing has come to our attention that causes us to believe that the Scope 1 and Scope 2 figures are not prepared, in all material respects, in accordance with the criteria."
+  },
+  {
+   "doc_id": "DEMO-OAP-GHG-2026-LA",
+   "page": 1,
+   "section": "Other matter: renewable electricity claim",
+   "content": "Purchase order P00006 (Gulf Green Power Trading FZE, 50 MWh green tariff, vendor reference GGP-SPOT-0917) is not supported by redeemed energy attribute certificates. Management has correctly included it at the grid factor in the market-based total. However, any public statement that counts it as renewable would not be supported. Of the 1,200 MWh described as renewable, 1,150 MWh (95.8%) is supported by certificates. Our conclusion is not modified in respect of this matter."
+  },
+  {
+   "doc_id": "DEMO-OAP-GHG-2026-LA",
+   "page": 1,
+   "section": "Inherent limitations",
+   "content": "A limited assurance engagement is substantially less in scope than a reasonable assurance engagement. Emission factors carry inherent uncertainty. The UAE has no published residual mix, so the grid average is used as a proxy."
+  },
+  {
+   "doc_id": "DEMO-OAP-ISO14001-2026-SA1",
+   "page": 1,
+   "section": "Summary",
+   "content": "First surveillance audit against ISO 14001:2015 for ProofPoint, HQ site, Abu Dhabi, 21 to 22 September 2026 (certificate DEMO-EMS-0426, contract OAP-ISO-2026, Odoo purchase order P00010). The environmental management system continues to meet the requirements. Recommendation: continued certification, subject to corrective action plans for two minor nonconformities within 90 days. Major nonconformities: 0. Minor nonconformities: 2. Opportunities for improvement: 2."
+  },
+  {
+   "doc_id": "DEMO-OAP-ISO14001-2026-SA1",
+   "page": 1,
+   "section": "NC-1 (clause 7.5.3)",
+   "content": "The procedure for retaining energy attribute certificates does not say who holds redemption statements or for how long. Statements for Q1 to Q3 2026 were available; no control prevents a certificate being claimed twice."
+  },
+  {
+   "doc_id": "DEMO-OAP-ISO14001-2026-SA1",
+   "page": 1,
+   "section": "NC-2 (clause 9.1.1)",
+   "content": "Calibration records were available for 10 of the 12 smart meters installed under P00008. Records for the two PV-feed meters were not available at the time of audit."
+  },
+  {
+   "doc_id": "DEMO-OAP-ISO14001-2026-SA1",
+   "page": 1,
+   "section": "OFI-1",
+   "content": "Green tariff purchases (for example P00006, GGP-SPOT-0917) are recorded as renewable in the energy register without a check for supporting certificates. Consider a rule that only certificate-backed volumes are reported as renewable."
+  },
+  {
+   "doc_id": "DEMO-OAP-ISO14001-2026-SA1",
+   "page": 1,
+   "section": "OFI-2",
+   "content": "Link each purchase order, meter and certificate with a common reference so that evidence for environmental claims can be traced end to end."
+  },
+  {
+   "doc_id": "DEMO-OAP-ISO14001-2026-SA1",
+   "page": 1,
+   "section": "Next audit",
+   "content": "Second surveillance audit planned for September 2027."
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+id,name,partner_id,partner_ref,date_order,order_line/product_id,order_line/name,order_line/product_qty,order_line/price_unit,order_line/date_planned
+pp_po_001,PO-2026-001,Sunfield Solar PPA LLC,PPA-SUN-2026-Q1,2026-01-05 09:00:00,Solar PPA electricity (MWh),"Solar PPA, HQ site, Jan-Mar 2026",300,250,2026-03-31 17:00:00
+pp_po_002,PO-2026-002,Sunfield Solar PPA LLC,PPA-SUN-2026-Q2,2026-04-02 09:00:00,Solar PPA electricity (MWh),"Solar PPA, HQ site, Apr-Jun 2026",300,250,2026-06-30 17:00:00
+pp_po_003,PO-2026-003,Sunfield Solar PPA LLC,PPA-SUN-2026-Q3,2026-07-01 09:00:00,Solar PPA electricity (MWh),"Solar PPA, HQ site, Jul-Sep 2026",300,250,2026-09-30 17:00:00
+pp_po_004,PO-2026-004,Sunfield Solar PPA LLC,PPA-SUN-2026-Q4,2026-10-01 09:00:00,Solar PPA electricity (MWh),"Solar PPA, HQ site, Oct-Dec 2026",250,250,2026-12-31 17:00:00
+pp_po_005,PO-2026-005,Gulf Green Power Trading FZE,GGP-SPOT-0917,2026-09-15 09:00:00,Green tariff electricity (MWh),"Green tariff top-up, HQ site, Sep 2026 (no certificate on file)",50,280,2026-09-30 17:00:00
+pp_po_006,PO-2026-006,CityGrid Utilities PJSC,CG-ACC-88410,2026-01-03 09:00:00,Grid electricity (MWh),"Grid electricity, HQ site, Jan-Jun 2026",1200,300,2026-06-30 17:00:00
+,,,,,Grid electricity (MWh),"Grid electricity, HQ site, Jul-Dec 2026",1300,300,2026-12-31 17:00:00
+pp_po_007,PO-2026-007,Falcon Metering Services LLC,FMS-Q-2026-031,2026-02-10 09:00:00,"Smart electricity meter, three-phase",Smart meters for main incomers and PV inverter feed,12,1800,2026-03-15 17:00:00
+,,,,,Smart meter installation and commissioning,Installation and commissioning of 12 meters,12,450,2026-03-31 17:00:00
+pp_po_008,PO-2026-008,Al Noor Fuel Supplies LLC,ANF-2026-114,2026-05-20 09:00:00,Diesel for backup generators (litre),Diesel top-up for standby generators,8000,3,2026-05-31 17:00:00
+pp_po_009,PO-2026-009,Oasis Assurance Partners,OAP-ISO-2026,2026-06-01 09:00:00,ISO 14001 surveillance audit,ISO 14001 surveillance audit 2026,1,18000,2026-09-30 17:00:00
+pp_po_010,PO-2026-010,Oasis Assurance Partners,OAP-GHG-2026,2026-11-10 09:00:00,GHG inventory limited assurance,Limited assurance of 2026 GHG inventory,1,35000,2027-02-28 17:00:00

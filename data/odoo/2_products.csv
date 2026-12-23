@@ -1,0 +1,9 @@
+id,name,default_code,purchase_ok,sale_ok,standard_price,description_purchase
+pp_p_solar,Solar PPA electricity (MWh),PP-EL-SOLAR,True,False,250,"Renewable electricity under solar PPA, bundled with I-REC style certificates. Unit = 1 MWh."
+pp_p_green,Green tariff electricity (MWh),PP-EL-GREEN,True,False,280,Renewable electricity sold as green tariff. Unit = 1 MWh.
+pp_p_grid,Grid electricity (MWh),PP-EL-GRID,True,False,300,"Standard grid electricity, no renewable attribute. Unit = 1 MWh."
+pp_p_diesel,Diesel for backup generators (litre),PP-FU-DSL,True,False,3,Scope 1 fuel. Unit = 1 litre.
+pp_p_meter,"Smart electricity meter, three-phase",PP-HW-MTR,True,False,1800,Revenue-grade smart meter with half-hourly logging.
+pp_p_meterinst,Smart meter installation and commissioning,PP-SV-MTRI,True,False,450,Per meter installation service.
+pp_p_iso,ISO 14001 surveillance audit,PP-SV-ISO,True,False,18000,Annual surveillance audit by certification body.
+pp_p_assure,GHG inventory limited assurance,PP-SV-ASR,True,False,35000,Third-party limited assurance of the annual GHG inventory.
