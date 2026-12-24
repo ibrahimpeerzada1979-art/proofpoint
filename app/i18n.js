@@ -190,6 +190,15 @@ window.PP_AR = {
 };
 window.PP_AR.static.logotip = "ثِق، لكن تحقّق. وتحقّق أكثر.";
 window.PP_AR.phr = {
+  "Badge legend": "دليل الشارات",
+  "Earned by evidence score; unlocked by a human sign-off.": "تُكتسب بدرجة الأدلة، وتُفتح بتوقيع بشري.",
+  "Fifth badge": "الشارة الخامسة",
+  "This check": "هذا الفحص",
+  "100%": "100%",
+  "95–99%": "95–99%",
+  "85–94%": "85–94%",
+  "70–84%": "70–84%",
+  "Under 70%": "أقل من 70%",
   "Demo badge from sample data, watermarked so nobody mistakes it for a real verdict. Share away for the demo; live checks still need a human sign-off.": "شارة تجريبية من بيانات نموذجية، موسومة حتى لا يظنها أحد حكمًا حقيقيًا. شاركها في العرض؛ أما الفحوص المباشرة فتحتاج إلى توقيع بشري.",
   "Your ProofPoint badge": "شارة ProofPoint الخاصة بك",
   "Platinum": "بلاتيني",

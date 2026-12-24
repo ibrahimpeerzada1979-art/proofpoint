@@ -237,85 +237,154 @@ function star(x, cx, cy, r, fill) {
   for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; x.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); }
   x.closePath(); x.fillStyle = fill; x.fill();
 }
+// A minted coin: engraved metal rim, bevel, black enamel field, laurel wreath, crest.
+function drawCoin(x, cx, cy, R, b, opts = {}) {
+  const vibes = b.id === 'vibes', mini = !!opts.mini;
+  const metal = vibes ? ['#4A4A46', '#262624', '#3A3A37', '#161615'] : b.metal;
+  const lin = (a, rev) => { const g = x.createLinearGradient(cx - R, cy - R, cx + R, cy + R); (rev ? [...a].reverse() : a).forEach((m, i) => g.addColorStop(i / (a.length - 1), m)); return g; };
+  // soft cast glow
+  if (!mini) { x.save(); x.shadowColor = vibes ? 'rgba(255,176,32,.25)' : b.glow + '66'; x.shadowBlur = 70; x.fillStyle = '#000'; x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.fill(); x.restore(); }
+  // rim
+  x.fillStyle = lin(metal); x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.fill();
+  // rim engraving: fine milled ticks
+  x.save(); x.strokeStyle = 'rgba(0,0,0,.28)'; x.lineWidth = Math.max(1, R / 180);
+  const ticks = mini ? 60 : 150;
+  for (let i = 0; i < ticks; i++) { const a = i / ticks * Math.PI * 2; x.beginPath(); x.moveTo(cx + (R - R * 0.025) * Math.cos(a), cy + (R - R * 0.025) * Math.sin(a)); x.lineTo(cx + (R - R * 0.085) * Math.cos(a), cy + (R - R * 0.085) * Math.sin(a)); x.stroke(); }
+  x.restore();
+  // bevel (reversed gradient reads as a step in the metal)
+  x.fillStyle = lin(metal, true); x.beginPath(); x.arc(cx, cy, R * 0.885, 0, Math.PI * 2); x.fill();
+  // sheen
+  const sh = x.createRadialGradient(cx - R * 0.45, cy - R * 0.55, R * 0.05, cx - R * 0.3, cy - R * 0.35, R * 1.1);
+  sh.addColorStop(0, 'rgba(255,255,255,.38)'); sh.addColorStop(0.45, 'rgba(255,255,255,.06)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = sh; x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.fill();
+  // enamel field
+  const en = x.createRadialGradient(cx, cy - R * 0.2, R * 0.1, cx, cy, R * 0.86);
+  en.addColorStop(0, '#171716'); en.addColorStop(1, '#070707');
+  x.fillStyle = en; x.beginPath(); x.arc(cx, cy, R * 0.85, 0, Math.PI * 2); x.fill();
+  // hairline rings
+  x.strokeStyle = vibes ? b.glow : metal[2]; x.globalAlpha = 0.85; x.lineWidth = Math.max(1, R / 130);
+  x.beginPath(); x.arc(cx, cy, R * 0.8, 0, Math.PI * 2); x.stroke();
+  x.globalAlpha = 0.45; x.lineWidth = Math.max(0.6, R / 340); x.beginPath(); x.arc(cx, cy, R * 0.775, 0, Math.PI * 2); x.stroke(); x.globalAlpha = 1;
+  if (!vibes) {
+    // laurel wreath: two sprigs climbing from the base, leaves paired off a fine stem
+    const lr = R * 0.66, leaf = R * 0.062;
+    x.fillStyle = lin(metal); x.strokeStyle = lin(metal); x.lineWidth = Math.max(1, R / 160);
+    for (const side of [1, -1]) {
+      const a0 = Math.PI / 2 + side * 0.3, a1 = Math.PI / 2 + side * 2.35;
+      x.beginPath(); x.arc(cx, cy, lr, Math.min(a0, a1), Math.max(a0, a1)); x.stroke();
+      for (let k = 0; k < 10; k++) {
+        const th = Math.PI / 2 + side * (0.36 + k * 0.205);
+        const px = cx + lr * Math.cos(th), py = cy + lr * Math.sin(th);
+        const tx = side > 0 ? -Math.sin(th) : Math.sin(th), ty = side > 0 ? Math.cos(th) : -Math.cos(th);   // climbing direction
+        const base = Math.atan2(ty, tx), sz = leaf * (1 - k * 0.035);
+        for (const off of [-1, 1]) {
+          const la = base + off * 0.62;
+          x.save(); x.translate(px + Math.cos(la) * sz * 0.95, py + Math.sin(la) * sz * 0.95); x.rotate(la);
+          x.beginPath(); x.ellipse(0, 0, sz, sz * 0.36, 0, 0, Math.PI * 2); x.fill(); x.restore();
+        }
+      }
+    }
+    // tie at the base and crest at the top
+    x.beginPath(); x.arc(cx, cy + lr, leaf * 0.55, 0, Math.PI * 2); x.fill();
+    x.save(); x.translate(cx, cy - R * 0.62); x.rotate(Math.PI / 4); x.fillRect(-leaf * 0.5, -leaf * 0.5, leaf, leaf); x.restore();
+    for (let i = 0; i < 5; i++) { x.globalAlpha = i < b.stars ? 1 : 0.22; x.beginPath(); x.arc(cx + (i - 2) * R * 0.09, cy - R * 0.47, R * 0.017, 0, Math.PI * 2); x.fill(); }
+    x.globalAlpha = 1;
+  } else {
+    // no laurels yet: an empty dotted wreath line
+    x.fillStyle = b.glow; x.globalAlpha = 0.55;
+    for (let i = 0; i < 64; i++) { const a = i / 64 * Math.PI * 2; x.beginPath(); x.arc(cx + R * 0.68 * Math.cos(a), cy + R * 0.68 * Math.sin(a), R * 0.007, 0, Math.PI * 2); x.fill(); }
+    x.globalAlpha = 1;
+  }
+  // lettering
+  x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  const set = (f, ls) => { x.font = f; try { x.letterSpacing = ls || '0px'; } catch (e) {} };
+  if (opts.center) {                                    // legend minis carry their band
+    x.fillStyle = vibes ? b.glow : metal[0]; set(`600 ${Math.round(R * 0.32)}px "Cormorant Garamond", Georgia, serif`); x.fillText(opts.center, cx, cy + R * 0.11);
+  } else if (!vibes) {
+    x.fillStyle = metal[0]; set(`700 ${Math.round(R * 0.11)}px Cinzel, Georgia, serif`, `${Math.round(R * 0.03)}px`); x.fillText(b.tier.toUpperCase(), cx, cy - R * 0.2);
+    x.fillStyle = '#F4F1E8'; set(`600 ${Math.round(R * 0.46)}px "Cormorant Garamond", Georgia, serif`);
+    const sc = Number(opts.score) % 1 === 0 ? fmt(opts.score, 0) : fmt(opts.score, 1); const w1 = x.measureText(sc).width; set(`600 ${Math.round(R * 0.24)}px "Cormorant Garamond", Georgia, serif`); const w2 = x.measureText('%').width;
+    set(`600 ${Math.round(R * 0.46)}px "Cormorant Garamond", Georgia, serif`); x.textAlign = 'left'; x.fillText(sc, cx - (w1 + w2) / 2, cy + R * 0.17);
+    set(`600 ${Math.round(R * 0.24)}px "Cormorant Garamond", Georgia, serif`); x.fillText('%', cx - (w1 + w2) / 2 + w1 + 2, cy + R * 0.17); x.textAlign = 'center';
+    x.fillStyle = '#9C998F'; set(`600 ${Math.round(R * 0.062)}px Cinzel, Georgia, serif`, `${Math.round(R * 0.02)}px`); x.fillText('VERIFIED', cx, cy + R * 0.33);
+  } else {
+    x.fillStyle = b.glow; set(`italic 600 ${Math.round(R * 0.25)}px "Cormorant Garamond", Georgia, serif`); x.fillText('Certified', cx, cy - R * 0.06);
+    set(`italic 600 ${Math.round(R * 0.25)}px "Cormorant Garamond", Georgia, serif`); x.fillText('by Vibes™', cx, cy + R * 0.18);
+    x.fillStyle = '#9C998F'; set(`600 ${Math.round(R * 0.058)}px Cinzel, Georgia, serif`, `${Math.round(R * 0.018)}px`); x.fillText(`ONLY ${fmt(opts.score, 1)}% VERIFIED`, cx, cy + R * 0.37);
+  }
+  set('400 10px Inter', '0px');
+}
+
 async function drawBadge(r, size = 'square') {
   try { await document.fonts.ready; } catch (e) {}
-  const b = badgeFor(r), state = badgeState(r), W = 1080, H = size === 'story' ? 1920 : 1080;
+  try { await Promise.all(['600 40px Cinzel', '700 40px Cinzel', '600 40px "Cormorant Garamond"', 'italic 600 40px "Cormorant Garamond"'].map(f => document.fonts.load(f))); } catch (e) {}
+  const b = badgeFor(r), state = badgeState(r), W = 1080, H = size === 'story' ? 1920 : 1080, story = size === 'story';
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  const neon = '#39FF14', ink = '#F2F2EE', mute = '#A3A3A3', vibes = b.id === 'vibes';
-  const cy = size === 'story' ? 760 : 410, R = 250;
-  // stage
-  x.fillStyle = '#050505'; x.fillRect(0, 0, W, H);
-  x.strokeStyle = 'rgba(57,255,20,.06)'; x.lineWidth = 1;
-  for (let i = 0; i < W; i += 54) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); }
-  for (let i = 0; i < H; i += 54) { x.beginPath(); x.moveTo(0, i); x.lineTo(W, i); x.stroke(); }
-  const g = x.createRadialGradient(W / 2, cy, 40, W / 2, cy, 560); g.addColorStop(0, b.glow + '55'); g.addColorStop(1, '#05050500');
-  x.fillStyle = g; x.fillRect(0, 0, W, H);
-  // header
-  x.textAlign = 'center'; x.fillStyle = ink; x.font = '700 40px "Space Grotesk", Arial';
-  x.fillText('ProofPoint™', W / 2, size === 'story' ? 200 : 86);
-  x.fillStyle = neon; x.font = '600 20px Inter, Arial'; x.fillText('EVIDENCE BADGE', W / 2, size === 'story' ? 240 : 120);
-  const big = size === 'story' ? 1.32 : 1;
-  x.save(); x.translate(W / 2, cy); x.scale(big, big); x.translate(-W / 2, -cy);
-  if (!vibes) {
-    // ribbon tails
-    const mg = x.createLinearGradient(W / 2 - 160, 0, W / 2 + 160, 0); b.metal.forEach((m, i) => mg.addColorStop(i / (b.metal.length - 1), m));
-    x.fillStyle = mg; x.globalAlpha = 0.9;
-    x.beginPath(); x.moveTo(W / 2 - 150, cy + 150); x.lineTo(W / 2 - 60, cy + 190); x.lineTo(W / 2 - 100, cy + 322); x.lineTo(W / 2 - 150, cy + 290); x.lineTo(W / 2 - 200, cy + 312); x.closePath(); x.fill();
-    x.beginPath(); x.moveTo(W / 2 + 150, cy + 150); x.lineTo(W / 2 + 60, cy + 190); x.lineTo(W / 2 + 100, cy + 322); x.lineTo(W / 2 + 150, cy + 290); x.lineTo(W / 2 + 200, cy + 312); x.closePath(); x.fill();
-    x.globalAlpha = 1;
-    // medal: metal ring with scalloped edge
-    const ring = x.createLinearGradient(W / 2 - R, cy - R, W / 2 + R, cy + R); b.metal.forEach((m, i) => ring.addColorStop(i / (b.metal.length - 1), m));
-    x.shadowColor = b.glow; x.shadowBlur = 50; x.fillStyle = ring; x.beginPath();
-    for (let i = 0; i <= 72; i++) { const a = i / 72 * Math.PI * 2, rr = R + (i % 2 ? 0 : 9); x.lineTo(W / 2 + rr * Math.cos(a), cy + rr * Math.sin(a)); }
-    x.fill(); x.shadowBlur = 0;
-    x.fillStyle = '#0A0A0A'; x.beginPath(); x.arc(W / 2, cy, R - 40, 0, Math.PI * 2); x.fill();
-    x.strokeStyle = neon; x.lineWidth = 3; x.beginPath(); x.arc(W / 2, cy, R - 56, 0, Math.PI * 2); x.stroke();
-    for (let i = 0; i < 5; i++) star(x, W / 2 + (i - 2) * 46, cy - 118, 17, i < b.stars ? b.metal[1] : '#2A2A2A');
-    x.fillStyle = b.metal[0]; x.font = '700 30px "Space Grotesk", Arial'; x.fillText(b.tier.toUpperCase(), W / 2, cy - 52);
-    x.fillStyle = ink; x.font = '700 104px "Space Grotesk", Arial'; x.fillText(fmt(r.score_pct, 1) + '%', W / 2, cy + 50);
-    x.fillStyle = mute; x.font = '600 20px Inter, Arial'; x.fillText('OF THE CLAIM VERIFIED', W / 2, cy + 92);
-  } else {
-    // the rubber stamp: tilted, slightly imperfect
-    x.save(); x.translate(W / 2, cy); x.rotate(-0.16);
-    x.strokeStyle = b.glow; x.lineWidth = 14; x.beginPath(); x.arc(0, 0, R - 10, 0, Math.PI * 2); x.stroke();
-    x.lineWidth = 4; x.beginPath(); x.arc(0, 0, R - 38, 0, Math.PI * 2); x.stroke();
-    x.fillStyle = b.glow; x.font = '400 70px "Permanent Marker", "Arial Black", sans-serif'; x.fillText('CERTIFIED', 0, -40);
-    x.font = '400 64px "Permanent Marker", "Arial Black", sans-serif'; x.fillText('BY VIBES™', 0, 34);
-    x.font = '600 26px Inter, Arial'; x.fillText(`only ${fmt(r.score_pct, 1)}% verified`, 0, 96);
-    x.restore();
-    x.fillStyle = mute; x.font = '600 22px Inter, Arial'; x.fillText('NOT YET  ·  TRY AGAIN WITH RECEIPTS', W / 2, cy + R + 50);
+  const neon = '#39FF14', ink = '#F4F1E8', mute = '#A8A59B', vibes = b.id === 'vibes', accent = vibes ? b.glow : b.metal[2];
+  const set = (f, ls) => { x.font = f; try { x.letterSpacing = ls || '0px'; } catch (e) {} };
+  // stage: deep vignette with a whisper of the tier's metal
+  const bg = x.createRadialGradient(W / 2, H * 0.42, 60, W / 2, H * 0.5, Math.max(W, H) * 0.75);
+  bg.addColorStop(0, '#141413'); bg.addColorStop(1, '#030303'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  const cy = story ? 820 : 470, R = story ? 330 : 250;
+  const halo = x.createRadialGradient(W / 2, cy, R * 0.6, W / 2, cy, R * 2.1); halo.addColorStop(0, (vibes ? '#FFB020' : b.glow) + '2A'); halo.addColorStop(1, '#00000000');
+  x.fillStyle = halo; x.fillRect(0, 0, W, H);
+  // certificate frame: double hairline with corner diamonds
+  x.strokeStyle = accent; x.globalAlpha = 0.55; x.lineWidth = 1.6; x.strokeRect(40, 40, W - 80, H - 80);
+  x.globalAlpha = 0.3; x.lineWidth = 0.8; x.strokeRect(54, 54, W - 108, H - 108); x.globalAlpha = 1;
+  x.fillStyle = accent; for (const [px, py] of [[40, 40], [W - 40, 40], [40, H - 40], [W - 40, H - 40]]) { x.save(); x.translate(px, py); x.rotate(Math.PI / 4); x.fillRect(-7, -7, 14, 14); x.restore(); }
+  // masthead
+  x.textAlign = 'center';
+  const top = story ? 230 : 128;
+  x.fillStyle = ink; set('700 30px Cinzel, Georgia, serif', '12px'); x.fillText('PROOFPOINT', W / 2 + 6, top);
+  x.strokeStyle = accent; x.globalAlpha = 0.6; x.lineWidth = 1; x.beginPath(); x.moveTo(W / 2 - 90, top + 22); x.lineTo(W / 2 - 12, top + 22); x.moveTo(W / 2 + 12, top + 22); x.lineTo(W / 2 + 90, top + 22); x.stroke(); x.globalAlpha = 1;
+  x.fillStyle = neon; x.beginPath(); x.arc(W / 2, top + 22, 4, 0, Math.PI * 2); x.fill();
+  x.fillStyle = mute; set('600 15px Cinzel, Georgia, serif', '7px'); x.fillText('EVIDENCE BADGE', W / 2 + 3, top + 52);
+  drawCoin(x, W / 2, cy, R, b, { score: r.score_pct });
+  // name and line
+  const ny = cy + R + (story ? 140 : 100);
+  x.fillStyle = vibes ? b.glow : ink; set(`600 ${story ? 74 : 62}px "Cormorant Garamond", Georgia, serif`); x.fillText(vibes ? 'Better luck next check' : b.name, W / 2, ny);
+  x.fillStyle = '#CFCBC0'; set(`italic 500 ${story ? 38 : 33}px "Cormorant Garamond", Georgia, serif`);
+  wrapLines(x, b.line, story ? 860 : 820).slice(0, 3).forEach((ln, i) => x.fillText(ln, W / 2, ny + (story ? 64 : 52) + i * (story ? 48 : 40)));
+  if (story) {
+    x.fillStyle = mute; set('600 15px Cinzel, Georgia, serif', '6px'); x.fillText('THE CLAIM', W / 2 + 3, ny + 300);
+    x.fillStyle = '#E2DED3'; set('italic 500 34px "Cormorant Garamond", Georgia, serif');
+    wrapLines(x, '“' + r.claim_text + '”', 820).slice(0, 4).forEach((ln, i) => x.fillText(ln, W / 2, ny + 350 + i * 44));
   }
-  x.restore();
-  // name + witty line
-  const ny = cy + (vibes ? 360 : 420) * big;
-  x.fillStyle = vibes ? b.glow : b.metal[0]; x.font = '700 60px "Space Grotesk", Arial'; x.fillText(vibes ? 'Better luck next check!' : b.name, W / 2, ny);
-  x.fillStyle = ink; x.font = '400 32px Inter, Arial';
-  wrapLines(x, b.line, 860).slice(0, 3).forEach((ln, i) => x.fillText(ln, W / 2, ny + 58 + i * 44));
-  // claim (story only)
-  if (size === 'story') {
-    x.fillStyle = mute; x.font = 'italic 400 30px Inter, Arial';
-    wrapLines(x, '“' + r.claim_text + '”', 860).slice(0, 4).forEach((ln, i) => x.fillText(ln, W / 2, ny + 250 + i * 42));
-  }
-  // footer
-  x.fillStyle = neon; x.fillRect(0, H - 96, W, 96);
-  x.fillStyle = '#050505'; x.textAlign = 'left'; x.font = '700 28px "Space Grotesk", Arial'; x.fillText('TEAM I4', 44, H - 38);
-  x.font = '400 26px "Permanent Marker", "Space Grotesk", Arial'; x.fillText('An eye for evidence. A nose for nonsense.', 190, H - 38);
-  x.textAlign = 'right'; x.font = '600 22px Inter, Arial';
-  x.fillText(r.id ? `Check #${r.id} · ${state === 'approved' ? 'Human-approved ✓' : 'Pending review'}` : 'Demo · sample data', W - 44, H - 38);
+  // colophon
+  const fy = H - 112;
+  x.strokeStyle = accent; x.globalAlpha = 0.45; x.lineWidth = 1; x.beginPath(); x.moveTo(W / 2 - 300, fy); x.lineTo(W / 2 + 300, fy); x.stroke(); x.globalAlpha = 1;
+  x.fillStyle = mute; set('600 14px Cinzel, Georgia, serif', '4px'); x.fillText('TEAM I4  ·  AN EYE FOR EVIDENCE, A NOSE FOR NONSENSE', W / 2 + 2, fy + 32);
+  x.fillStyle = state === 'approved' ? neon : '#FFB020'; set('700 14px Cinzel, Georgia, serif', '4px');
+  x.fillText(r.id ? `CHECK NO. ${r.id}  ·  ${state === 'approved' ? 'HUMAN-APPROVED' : 'PENDING REVIEW'}` : 'DEMONSTRATION  ·  SAMPLE DATA', W / 2 + 2, fy + 58);
+  set('400 10px Inter', '0px');
   // locks
   if (state === 'pending') {
-    x.save(); x.translate(W / 2, cy + 40); x.rotate(-0.42);
-    x.fillStyle = 'rgba(255,176,32,.92)'; x.fillRect(-W, -46, W * 2, 92);
-    x.fillStyle = '#050505'; x.textAlign = 'center'; x.font = '700 40px "Space Grotesk", Arial';
-    x.fillText('PENDING HUMAN REVIEW', 0, 14);
+    x.save(); x.translate(W / 2, cy); x.rotate(-0.42);
+    x.fillStyle = 'rgba(255,176,32,.9)'; x.fillRect(-W, -40, W * 2, 80);
+    x.fillStyle = '#050505'; set('700 32px Cinzel, Georgia, serif', '8px'); x.fillText('PENDING HUMAN REVIEW', 0, 11);
     x.restore();
   } else if (state === 'demo') {
-    x.save(); x.translate(W - 150, 150); x.rotate(Math.PI / 4);
-    x.fillStyle = '#FFB020'; x.fillRect(-260, -30, 520, 60);
-    x.fillStyle = '#050505'; x.textAlign = 'center'; x.font = '700 26px "Space Grotesk", Arial'; x.fillText('DEMO · SAMPLE DATA', 0, 9);
+    x.save(); x.translate(W - 128, 128); x.rotate(Math.PI / 4);
+    x.fillStyle = '#FFB020'; x.fillRect(-230, -24, 460, 48);
+    x.fillStyle = '#050505'; set('700 19px Cinzel, Georgia, serif', '5px'); x.fillText('DEMO · SAMPLE DATA', 3, 7);
     x.restore();
   }
+  set('400 10px Inter', '0px');
   return new Promise(res => c.toBlob(res, 'image/png'));
+}
+
+// Legend: the five coins in miniature, the earned one highlighted
+const BAND = { platinum: '100%', gold: '95–99%', silver: '85–94%', bronze: '70–84%', vibes: 'Under 70%' };
+const MINI = { platinum: '100', gold: '95+', silver: '85+', bronze: '70+', vibes: '<70' };
+function legendHTML(r) {
+  const mine = badgeFor(r).id;
+  return `<div class="badge-legend"><div class="row" style="gap:8px;justify-content:space-between;flex-wrap:wrap"><span class="pp-overline">${L('Badge legend')}</span><span class="caption pp-muted">${L('Earned by evidence score; unlocked by a human sign-off.')}</span></div>
+    <ol class="legend-list">${BADGES.map(b => `<li class="legend-item${b.id === mine ? ' is-mine' : ''}"><canvas class="legend-coin" data-coin="${b.id}" width="132" height="132" aria-hidden="true"></canvas>
+      <div><div class="legend-tier">${esc(L(b.id === 'vibes' ? 'Fifth badge' : b.tier))}</div><div class="legend-name">${esc(b.name)}</div><div class="caption pp-muted">${esc(L(BAND[b.id]))}</div>${b.id === mine ? `<span class="legend-you">${L('This check')}</span>` : ''}</div></li>`).join('')}</ol></div>`;
+}
+async function paintLegend(card) {
+  try { await document.fonts.ready; } catch (e) {}
+  card.querySelectorAll('[data-coin]').forEach(cv => { const b = BADGES.find(z => z.id === cv.dataset.coin), x = cv.getContext('2d'); x.clearRect(0, 0, 132, 132); drawCoin(x, 66, 66, 60, b, { mini: true, center: MINI[b.id] }); });
 }
 
 const SOCIAL = [
@@ -355,7 +424,7 @@ function badgeCard(r) {
           <button type="button" class="pp-btn pp-btn--secondary" data-badge-dl="story" ${open ? '' : 'disabled'}>${I('download')}${L('Download (story)')}</button>
           <button type="button" class="pp-btn pp-btn--ghost" data-badge-copy ${open ? '' : 'disabled'}>${I('copy')}${L('Copy caption')}</button>
         </div>
-      </div></div></section>`;
+      </div></div>${legendHTML(r)}</section>`;
 }
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); return true; } catch (e) {
@@ -370,6 +439,7 @@ async function saveBadge(r, size) {
 window.__ppBadges = { drawBadge, badgeCaption, SOCIAL, render: r => renderResult(r) };   // test hook
 function wireBadge(box, r) {
   const card = box.querySelector('.badge-card'); if (!card) return;
+  paintLegend(card);
   const open = badgeState(r) !== 'pending';
   drawBadge(r, 'square').then(blob => { const img = card.querySelector('[data-badge-img]'); img.src = URL.createObjectURL(blob); img.onload = () => { const sk = card.querySelector('[data-badge-skel]'); if (sk) sk.remove(); }; });
   if (!open) return;
