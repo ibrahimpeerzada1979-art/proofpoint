@@ -214,11 +214,7 @@ const BADGES = [
   { id: 'bronze', min: 70, tier: 'Bronze', name: 'Green, with Footnotes', stars: 2, emoji: '🥉',
     line: 'A podium finish, though the asterisks did most of the running.',
     metal: ['#F6C9A0', '#B8692E', '#E39A5E', '#7E4119'], glow: '#D98A4E',
-    caption: s => `ProofPoint BRONZE 🥉 “Green, with Footnotes”: ${s}% of our claim verified and human-approved. A podium finish; now we're chasing down those asterisks.` },
-  { id: 'vibes', min: -1, tier: 'Not yet', name: 'Certified by Vibes™', stars: 0, emoji: '😅',
-    line: 'Big claims, thin receipts. Back to the evidence gym, champ.',
-    metal: ['#FFD27A', '#FFB020', '#FFE3A3', '#B37400'], glow: '#FFB020',
-    caption: s => `We put our green claim through ProofPoint and earned “Certified by Vibes™” 😅 Only ${s}% verified. Turns out confidence is not evidence. Back to the evidence gym; better luck next check!` }
+    caption: s => `ProofPoint BRONZE 🥉 “Green, with Footnotes”: ${s}% of our claim verified and human-approved. A podium finish; now we're chasing down those asterisks.` }
 ];
 const badgeFor = r => BADGES.find(b => Number(r.score_pct) >= b.min);
 const badgeState = r => r.review_status === 'approved' ? 'approved' : (r.id ? 'pending' : 'demo');
@@ -393,18 +389,163 @@ async function drawBadge(r, size = 'square') {
 }
 
 // Legend: the five coins in miniature, the earned one highlighted
-const BAND = { platinum: '100%', gold: '95–99%', silver: '85–94%', bronze: '70–84%', vibes: 'Under 70%' };
-const MINI = { platinum: '100', gold: '95+', silver: '85+', bronze: '70+', vibes: '<70' };
+const BAND = { platinum: '100%', gold: '95–99%', silver: '85–94%', bronze: '70–84%', receipt: 'Under 70%' };
+const MINI = { platinum: '100', gold: '95+', silver: '85+', bronze: '70+' };
 function legendHTML(r) {
-  const mine = badgeFor(r).id;
+  const mine = (badgeFor(r) || { id: 'receipt' }).id;
   return `<div class="badge-legend"><div class="row" style="gap:8px;justify-content:space-between;flex-wrap:wrap"><span class="pp-overline">${L('Badge legend')}</span><span class="caption pp-muted">${L('Earned by evidence score; unlocked by a human sign-off.')}</span></div>
-    <ol class="legend-list">${BADGES.map(b => `<li class="legend-item${b.id === mine ? ' is-mine' : ''}"><canvas class="legend-coin" data-coin="${b.id}" width="132" height="132" aria-hidden="true"></canvas>
-      <div><div class="legend-tier">${esc(L(b.id === 'vibes' ? 'Fifth badge' : b.tier))}</div><div class="legend-name">${esc(b.name)}</div><div class="caption pp-muted">${esc(L(BAND[b.id]))}</div>${b.id === mine ? `<span class="legend-you">${L('This check')}</span>` : ''}</div></li>`).join('')}</ol></div>`;
+    <ol class="legend-list">${[...BADGES, RECEIPT_ROW].map(b => `<li class="legend-item${b.id === mine ? ' is-mine' : ''}"><canvas class="legend-coin" data-coin="${b.id}" width="132" height="132" aria-hidden="true"></canvas>
+      <div><div class="legend-tier">${esc(L(b.tier))}</div><div class="legend-name">${esc(b.name)}</div><div class="caption pp-muted">${esc(L(BAND[b.id]))}</div>${b.id === mine ? `<span class="legend-you">${L('This check')}</span>` : ''}</div></li>`).join('')}</ol></div>`;
 }
 async function paintLegend(card) {
   try { await document.fonts.ready; } catch (e) {}
-  card.querySelectorAll('[data-coin]').forEach(cv => { const b = BADGES.find(z => z.id === cv.dataset.coin), x = cv.getContext('2d'); x.clearRect(0, 0, 132, 132); drawCoin(x, 66, 66, 60, b, { mini: true, center: MINI[b.id] }); });
+  card.querySelectorAll('[data-coin]').forEach(cv => { const x = cv.getContext('2d'); x.clearRect(0, 0, 132, 132); if (cv.dataset.coin === 'receipt') return drawMiniReceipt(x); const b = BADGES.find(z => z.id === cv.dataset.coin); drawCoin(x, 66, 66, 60, b, { mini: true, center: MINI[b.id] }); });
 }
+
+// ---------- receipt for improvement (below 70%: no badge, a training plan instead) ----------
+// Private by design: download it or get it emailed with the report. No social buttons.
+const RECEIPT_ROW = { id: 'receipt', tier: 'Not yet', name: 'Receipt for improvement' };
+const OWED_NOTE = {
+  provenance: () => 'papers with no birth certificate',
+  match: () => "certificates and POs aren't on speaking terms",
+  coverage: d => d.due > 0 ? `${fmt(d.due)} MWh turned up without a ticket` : 'site or period not covered',
+  no_double_counting: () => 'some MWh tried to clock in twice',
+  rule_fit: () => 'right energy, wrong rulebook'
+};
+function receiptData(r) {
+  const tr = asObj(r.test_results), claimed = Number(r.claimed_mwh) || 0, proven = Number(r.verified_mwh) || 0, score = Number(r.score_pct) || 0;
+  const d = { claimed, proven, due: Math.max(0, Math.round((claimed - proven) * 10) / 10), score, toBronze: Math.max(0, Math.ceil((70 - score) * 10) / 10) };
+  d.items = TESTS.map(([k, name]) => { const t = tr[k] || {}, ok = t.of ? t.passed >= t.of : true; return { name, ok, note: ok ? '' : OWED_NOTE[k](d) }; });
+  d.owed = d.items.filter(i => !i.ok).length;
+  d.wording = r.ai_recommended_wording || (proven > 0 ? `In ${r.reporting_year || 'the reporting year'}, ${fmt(proven)} MWh of the electricity used at ${r.site || 'our site'} was matched with renewable energy certificates.` : 'Nothing to publish yet: hold the claim until the evidence arrives.');
+  d.when = new Date(r.created_at || Date.now()).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+  d.no = r.id ? 'Check no. ' + r.id : 'Demo check';
+  return d;
+}
+const RECEIPT_COPY = {
+  shop: 'The evidence gym · Open 24/7',
+  terms: 'Membership: free · Excuses: non-refundable',
+  accepted: 'ACCEPTED: certificates, meter reads, signed PPAs',
+  declined: "DECLINED: vibes, adjectives, sunsets behind wind turbines, 'trust us'",
+  coach: d => `Not a red card. A training plan. The gap is ${fmt(d.due)} MWh, not a character flaw.`,
+  origin: 'Every Gold badge started life as one of these.',
+  refunds: ['No refunds on adjectives.', 'Unlimited retakes on evidence.'],
+  keep: ['Keep this receipt. Bring the proof back', 'for a free upgrade.'],
+  staff: 'Cashier: the maths · Jokes: the AI · Sign-off: a human'
+};
+function drawMiniReceipt(x) {
+  x.save(); x.translate(66, 66);
+  x.fillStyle = '#F4F1E8'; x.beginPath(); x.moveTo(-32, -50);
+  for (let i = 0; i <= 8; i++) x.lineTo(-32 + i * 8, i % 2 ? -46 : -50);
+  for (let i = 8; i >= 0; i--) x.lineTo(-32 + i * 8, i % 2 ? 46 : 50);
+  x.closePath(); x.fill();
+  x.fillStyle = '#121212'; [[-22, -34, 44], [-22, -22, 30], [-22, -10, 38], [-22, 2, 26]].forEach(([a, b, w]) => x.fillRect(a, b, w, 4));
+  x.strokeStyle = '#121212'; x.setLineDash([3, 3]); x.lineWidth = 2; x.beginPath(); x.moveTo(-24, 14); x.lineTo(24, 14); x.stroke(); x.setLineDash([]);
+  x.fillStyle = '#187A00'; x.font = '700 15px "IBM Plex Mono", monospace'; x.textAlign = 'center'; x.fillText('<70', 0, 36);
+  x.restore();
+}
+async function drawReceipt(r) {
+  try { await Promise.all(['400 30px "IBM Plex Mono"', '600 30px "IBM Plex Mono"', '700 40px "Space Grotesk"'].map(f => document.fonts.load(f))); } catch (e) {}
+  const d = receiptData(r), state = badgeState(r), W = 900, M = 70, CW = W - 2 * M, LH = 44;
+  const ink = '#141414', mute = '#5E5C55', owed = '#B3261E', paid = '#187A00', paper = '#F7F5EE';
+  const mono = (w, sz) => `${w} ${sz}px "IBM Plex Mono", "Courier New", monospace`;
+  const meas = document.createElement('canvas').getContext('2d');
+  const wrap = (t, f, w = CW) => { meas.font = f; return wrapLines(meas, t, w); };
+  // lay out first, then size the paper to fit
+  const ops = []; let y = 70;
+  const add = (o, h) => { ops.push({ ...o, y }); y += h; };
+  const center = (t, f = mono(400, 26), c = mute) => wrap(t, f).forEach(l => add({ k: 'c', t: l, f, c }, LH - 6));
+  const left = (t, f = mono(400, 28), c = ink, ind = 0) => wrap(t, f, CW - ind).forEach(l => add({ k: 'l', t: l, f, c, ind }, LH));
+  const kv = (a, b, c = ink, f = mono(400, 28)) => add({ k: 'kv', a, b, f, c }, LH);
+  const rule = () => { y += 10; add({ k: 'rule' }, 28); };
+  add({ k: 'logo' }, 74);
+  center(RECEIPT_COPY.shop); center(RECEIPT_COPY.terms);
+  y += 12; center('RECEIPT FOR IMPROVEMENT', mono(600, 34), ink); center(`${d.no} · ${d.when}`);
+  rule(); left('Claim: “' + (r.claim_text || '') + '”');
+  rule(); d.items.forEach(i => { kv(i.name, i.ok ? 'PAID ✓' : 'OWED', i.ok ? paid : owed); if (!i.ok) left('↳ ' + i.note, mono(400, 25), mute, 26); });
+  rule(); kv('Claimed', fmt(d.claimed) + ' MWh'); kv('Proven', fmt(d.proven) + ' MWh');
+  kv('BALANCE DUE', fmt(d.due) + ' MWh of proof', ink, mono(600, 30)); kv('Evidence score', fmt(d.score, 1) + '%');
+  kv('Distance to Bronze', '+' + fmt(d.toBronze, 1) + ' pts', paid);
+  y += 14; add({ k: 'stamp' }, 96);
+  rule(); left(RECEIPT_COPY.accepted, mono(400, 25), ink); left(RECEIPT_COPY.declined, mono(400, 25), mute);
+  rule(); left('CHANGE GIVEN (safe to publish today):', mono(600, 26)); left('“' + d.wording + '”', mono(400, 26));
+  rule(); center("COACH'S NOTE", mono(600, 28), ink); center(RECEIPT_COPY.coach(d), mono(400, 26), ink); center(RECEIPT_COPY.origin, mono(400, 26), ink);
+  y += 8; [...RECEIPT_COPY.refunds, ...RECEIPT_COPY.keep].forEach(t => center(t));
+  y += 14; add({ k: 'bar' }, 110); center(RECEIPT_COPY.staff, mono(400, 22)); center('Team I4 · An eye for evidence, a nose for nonsense', mono(400, 22));
+  const H = y + 60;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+  // torn paper
+  const T = 14, step = 30; x.fillStyle = paper; x.beginPath(); x.moveTo(0, T);
+  for (let i = 0; i * step <= W; i++) x.lineTo(i * step, i % 2 ? 0 : T);
+  x.lineTo(W, H - T); for (let i = Math.ceil(W / step); i >= 0; i--) x.lineTo(i * step, i % 2 ? H : H - T);
+  x.closePath(); x.fill();
+  x.textBaseline = 'alphabetic';
+  for (const o of ops) {
+    const by = o.y + 30;
+    if (o.k === 'logo') drawLogo(x, W / 2, o.y + 24, 50, ink, paid);
+    else if (o.k === 'c') { x.font = o.f; x.fillStyle = o.c; x.textAlign = 'center'; x.fillText(o.t, W / 2, by); }
+    else if (o.k === 'l') { x.font = o.f; x.fillStyle = o.c; x.textAlign = 'left'; x.fillText(o.t, M + o.ind, by); }
+    else if (o.k === 'kv') { x.font = o.f; x.fillStyle = ink; x.textAlign = 'left'; x.fillText(o.a, M, by); x.fillStyle = o.c; x.textAlign = 'right'; x.fillText(o.b, W - M, by); }
+    else if (o.k === 'rule') { x.strokeStyle = '#8E8B82'; x.lineWidth = 2; x.setLineDash([10, 8]); x.beginPath(); x.moveTo(M, o.y + 8); x.lineTo(W - M, o.y + 8); x.stroke(); x.setLineDash([]); }
+    else if (o.k === 'stamp') {
+      const st = state === 'demo' ? ['DEMO · SAMPLE DATA', owed] : state === 'pending' ? ['AWAITING HUMAN REVIEW', '#A15C00'] : ['REVIEWED BY A HUMAN', paid];
+      x.save(); x.translate(W / 2, o.y + 42); x.rotate(-0.06); x.globalAlpha = 0.8; x.strokeStyle = st[1]; x.fillStyle = st[1];
+      x.font = mono(600, 28); const sw = x.measureText(st[0]).width + 48;
+      x.lineWidth = 4; x.strokeRect(-sw / 2, -32, sw, 62); x.lineWidth = 1.5; x.strokeRect(-sw / 2 + 7, -25, sw - 14, 48);
+      x.textAlign = 'center'; x.fillText(st[0], 0, 9); x.restore(); }
+    else if (o.k === 'bar') { let seed = Number(r.id || 7) * 9301 + 49297, bx = M + 60; x.fillStyle = ink;
+      while (bx < W - M - 60) { seed = (seed * 9301 + 49297) % 233280; const w = 2 + Math.floor(seed / 233280 * 4) * 2; x.fillRect(bx, o.y, w, 84); bx += w + 3 + (seed % 3) * 2; } }
+  }
+  return new Promise(res => cv.toBlob(res, 'image/png'));
+}
+function receiptCard(r) {
+  const d = receiptData(r), state = badgeState(r);
+  const note = state === 'approved' ? 'Signed off by a human reviewer. It is also attached to the emailed report.'
+    : state === 'pending' ? 'Stamped “awaiting human review” until a named reviewer approves this check.'
+    : 'Demo receipt from sample data, stamped so nobody mistakes it for a real verdict.';
+  return `<section class="pp-card badge-card receipt-card" aria-labelledby="rcH">
+    <div class="sec-head" style="margin:0"><span class="pp-badge-icon">${I('receipt', { size: 22 })}</span><h2 class="h2" id="rcH" style="margin:0">${L('Your receipt for improvement')}</h2>
+      <span class="badge-chip badge-chip--receipt">${esc(L('Not yet'))}</span></div>
+    <div class="badge-wrap">
+      <div class="receipt-frame"><img class="receipt-img" data-receipt-img alt="${esc(`Receipt for improvement: ${fmt(d.proven)} of ${fmt(d.claimed)} MWh proven, ${fmt(d.due)} MWh of proof still due, ${d.owed} of 5 tests owed`)}"><div class="pp-skel badge-skel" data-receipt-skel></div></div>
+      <div class="badge-side">
+        <div class="badge-name">${L('Balance due')}: ${fmt(d.due)} MWh ${L('of proof')}</div>
+        <p class="body" style="margin:0">${esc(LANG === 'ar' ? `لا شارة بعد، لكن لديك قائمة مهام مفصّلة جدًا: ${d.owed} من 5 اختبارات مستحقة، والبرونزية على بُعد ${fmt(d.toBronze, 1)} نقطة.` : `No badge yet, but a very itemised to-do list. ${d.owed} of 5 tests are owed, and Bronze is ${fmt(d.toBronze, 1)} points away.`)}</p>
+        <p class="body" style="margin:0">${esc(L('Not a red card. A training plan. Every Gold badge started life as one of these.'))}</p>
+        <p class="caption pp-muted" style="margin:0">${I('lock', { size: 14 })} ${L('Receipts stay private: download it, or get it emailed with the report. No social buttons, by design.')}</p>
+        <p class="caption pp-muted" style="margin:0">${I(state === 'approved' ? 'supported' : state === 'demo' ? 'flask' : 'clock', { size: 14 })} ${L(note)}</p>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <button type="button" class="pp-btn pp-btn--primary" data-receipt-dl>${I('download')}${L('Download receipt')}</button>
+          <a class="pp-btn pp-btn--ghost" href="#recs">${I('target')}${L('See the training plan')}</a>
+        </div>
+      </div></div>${legendHTML(r)}</section>`;
+}
+function wireReceipt(box, r) {
+  const card = box.querySelector('.receipt-card'); if (!card) return;
+  paintLegend(card);
+  drawReceipt(r).then(blob => { const img = card.querySelector('[data-receipt-img]'); img.src = URL.createObjectURL(blob); img.onload = () => { const sk = card.querySelector('[data-receipt-skel]'); if (sk) sk.remove(); }; });
+  card.querySelector('[data-receipt-dl]').onclick = async () => {
+    try {
+      const blob = await drawReceipt(r), name = `ProofPoint_receipt_for_improvement${r.id ? '_check' + r.id : ''}.png`;
+      if (downloads) await downloads.save({ filename: name, data: blob });
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+      PP.toast('Receipt saved. Pin it somewhere motivating.');
+    } catch (e) { PP.toast("The receipt wasn't saved. Please try again.", { tone: 'error' }); }
+  };
+}
+// The same receipt as HTML, for the downloaded and emailed reports.
+function receiptHTML(r) {
+  const d = receiptData(r), row = (a, b, c = '') => `<tr><td>${esc(a)}</td><td class="r ${c}">${esc(b)}</td></tr>`;
+  return `<div class="rcpt"><div class="rc">${LOGO_SVG_LIGHT}<b>ProofPoint™</b></div><div class="rc m">${esc(RECEIPT_COPY.shop)}<br>${esc(RECEIPT_COPY.terms)}</div>
+<div class="rc t">RECEIPT FOR IMPROVEMENT</div><div class="rc m">${esc(d.no)} · ${esc(d.when)}</div><hr>
+<table>${d.items.map(i => row(i.name, i.ok ? 'PAID ✓' : 'OWED', i.ok ? 'ok' : 'no') + (i.ok ? '' : `<tr><td colspan="2" class="m">&nbsp;&nbsp;↳ ${esc(i.note)}</td></tr>`)).join('')}</table><hr>
+<table>${row('Claimed', fmt(d.claimed) + ' MWh')}${row('Proven', fmt(d.proven) + ' MWh')}<tr><td><b>BALANCE DUE</b></td><td class="r"><b>${esc(fmt(d.due))} MWh of proof</b></td></tr>${row('Evidence score', fmt(d.score, 1) + '%')}${row('Distance to Bronze', '+' + fmt(d.toBronze, 1) + ' pts', 'ok')}</table><hr>
+<div>${esc(RECEIPT_COPY.accepted)}</div><div class="m">${esc(RECEIPT_COPY.declined)}</div><hr>
+<div><b>CHANGE GIVEN (safe to publish today):</b><br>“${esc(d.wording)}”</div><hr>
+<div class="rc"><b>COACH'S NOTE</b><br>${esc(RECEIPT_COPY.coach(d))}<br>${esc(RECEIPT_COPY.origin)}</div>
+<div class="rc m" style="margin-top:6px">${[...RECEIPT_COPY.refunds, RECEIPT_COPY.keep.join(' '), ...RECEIPT_COPY.staff.split(' · ')].map(esc).join('<br>')}</div></div>`;
+}
+const RECEIPT_CSS = `.rcpt{font:10.5pt/1.5 "IBM Plex Mono","Courier New",monospace;background:#F7F5EE;color:#141414;max-width:440px;margin:8px 0 18px;padding:18px 22px;border:1px dashed #8E8B82;page-break-inside:avoid}.rcpt .rc{text-align:center}.rcpt .rc:first-child{display:flex;justify-content:center;align-items:center;gap:6px;font:700 14pt 'Space Grotesk',Arial,sans-serif}.rcpt .t{font-weight:600;font-size:12pt;margin-top:6px}.rcpt .m{color:#5E5C55}.rcpt hr{border:0;border-top:1px dashed #8E8B82;margin:10px 0}.rcpt table{width:100%;border-collapse:collapse;margin:0}.rcpt td{padding:1px 0;border:0;background:none}.rcpt .r{text-align:right}.rcpt .ok{color:#187A00}.rcpt .no{color:#B3261E;font-weight:600}`;
 
 const SOCIAL = [
   { id: 'linkedin', name: 'LinkedIn', color: '#0A66C2', url: r => `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(badgeCaption(r))}` },
@@ -427,7 +568,7 @@ function badgeCard(r) {
     : 'Demo badge from sample data, watermarked so nobody mistakes it for a real verdict. Share away for the demo; live checks still need a human sign-off.';
   return `<section class="pp-card badge-card" aria-labelledby="bdH">
     <div class="sec-head" style="margin:0"><span class="pp-badge-icon">${I('trophy', { size: 22 })}</span><h2 class="h2" id="bdH" style="margin:0">${L('Your ProofPoint badge')}</h2>
-      <span class="badge-chip badge-chip--${b.id}">${esc(L(b.id === 'vibes' ? 'Certified by Vibes™' : b.tier))}</span></div>
+      <span class="badge-chip badge-chip--${b.id}">${esc(L(b.tier))}</span></div>
     <div class="badge-wrap">
       <div class="badge-frame"><img class="badge-img" data-badge-img alt="${esc(b.name + ' badge, ' + fmt(r.score_pct, 1) + '% verified')}"><div class="pp-skel badge-skel" data-badge-skel></div></div>
       <div class="badge-side">
@@ -455,7 +596,7 @@ async function saveBadge(r, size) {
   if (downloads) { await downloads.save({ filename: name, data: blob }); return name; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return name;
 }
-window.__ppBadges = { drawBadge, badgeCaption, SOCIAL, render: r => renderResult(r), report: r => reportHTML(r) };   // test hook
+window.__ppBadges = { drawBadge, drawReceipt, receiptData, badgeCaption, SOCIAL, render: r => renderResult(r), report: r => reportHTML(r) };   // test hook
 function wireBadge(box, r) {
   const card = box.querySelector('.badge-card'); if (!card) return;
   paintLegend(card);
@@ -633,9 +774,9 @@ function renderResult(r, opts = {}) {
   const flagItems = flags.map(f => `<li>${esc(f.issue)}${f.line_id ? ' (' + esc(f.line_id) + ')' : ''}</li>`);
   if (status === 'pending_human_review') flagItems.push(`<li>This result is pending ${T('human review', 'Human-in-the-loop')} and must not be published yet.</li>`);
   h += `<section class="pp-card"><div class="sec-head"><span class="pp-badge-icon pp-badge-icon--neon">${I('target', { size: 22 })}</span><h2 class="h2" style="margin:0">Findings and recommendations</h2></div>
-    <ol class="recs" style="margin-top:16px">${recommendations(r).map(([ic, t]) => `<li><span class="pp-badge-icon">${I(ic, { size: 18 })}</span><span class="body">${esc(t)}</span></li>`).join('')}</ol></section>
+    <ol class="recs" id="recs" tabindex="-1" style="margin-top:16px">${recommendations(r).map(([ic, t]) => `<li><span class="pp-badge-icon">${I(ic, { size: 18 })}</span><span class="body">${esc(t)}</span></li>`).join('')}</ol></section>
   <aside class="pp-callout" role="note">${I('shield', { size: 22 })}<div><h4>Governance flags</h4><ul>${flagItems.join('') || '<li>None.</li>'}</ul></div></aside>`;
-  h += badgeCard(r) + emailCard(r);
+  h += (badgeFor(r) ? badgeCard(r) : receiptCard(r)) + emailCard(r);
   if (opts.review) h += opts.review;
   const box = opts.into || $('resultBody');
   box.innerHTML = h;
@@ -643,7 +784,7 @@ function renderResult(r, opts = {}) {
   PP.hydrate(box);
   PP.dial(box.querySelector('#dial'), pct);
   wireEmailCard(box, r, opts);
-  wireBadge(box, r);
+  if (badgeFor(r)) wireBadge(box, r); else wireReceipt(box, r);
   box.querySelectorAll('button.cite[data-src]').forEach(b => b.onclick = () => { const li = box.querySelector('#src-' + b.dataset.src); if (!li) return; li.scrollIntoView({ behavior: PP.reducedMotion() ? 'auto' : 'smooth', block: 'center' }); li.classList.remove('src-flash'); void li.offsetWidth; li.classList.add('src-flash'); });
   if (LANG === 'ar') setTimeout(() => box.querySelectorAll('.pp-dial-label').forEach(e => e.textContent = 'نتيجة الأدلة'), 0);
   box.querySelectorAll('.pp-table .pp-iconbtn').forEach(b => b.onclick = () => { const d = $(b.getAttribute('aria-controls')), open = b.getAttribute('aria-expanded') === 'true'; b.setAttribute('aria-expanded', !open); d.hidden = open; b.style.transform = open ? '' : 'rotate(180deg)'; });
@@ -748,7 +889,7 @@ function reportHTML(r) {
   const now = new Date(), stamp = now.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
   const vc = { 'Supported': '#187a00', 'Partly supported': '#a15c00', 'Not supported': '#c42626' }[r.verdict] || '#121212';
   const row = (k, v) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`;
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ProofPoint report: ${esc(r.claim_text)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&display=swap">
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ProofPoint report: ${esc(r.claim_text)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>
 @page{size:A4;margin:16mm}body{font:12pt/1.5 "Segoe UI",Arial,sans-serif;color:#121212;margin:0 auto;max-width:800px;padding:24px}
 h1{font-size:22pt;margin:0 0 4px}h2{font-size:14pt;margin:22px 0 8px;border-bottom:2px solid #187a00;padding-bottom:4px}
@@ -759,7 +900,7 @@ table{width:100%;border-collapse:collapse;font-size:10.5pt}th,td{text-align:left
 .no{color:#c42626;font-weight:700}.yes{color:#187a00;font-weight:700}.box{border:1px solid #ccc;border-radius:8px;padding:10px 12px;background:#fafaf7}
 ol li{margin-bottom:6px}.foot{margin-top:28px;font-size:9.5pt;color:#4a4a45;border-top:1px solid #ccc;padding-top:8px}
 .btn{position:fixed;bottom:16px;right:16px;padding:10px 16px;background:#187a00;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer}@media print{.btn{display:none}}
-</style></head><body>
+${Number(r.score_pct) < 70 ? RECEIPT_CSS : ''}</style></head><body>
 <button class="btn" onclick="window.print()">Print / save as PDF</button>
 <div class="top"><div><div class="brand">${LOGO_SVG_LIGHT}<span class="wm">ProofPoint<sup>™</sup></span></div><div class="muted">Evidence report for a renewable energy claim</div></div><div class="muted" style="text-align:right">Generated ${esc(stamp)}${r.id ? '<br>Check #' + esc(r.id) : ''}${r.demo ? '<br><b>Demo data</b>' : ''}</div></div>
 <h1>“${esc(r.claim_text)}”</h1>
@@ -769,7 +910,7 @@ ${asObj(r.claim_attachments || []).length ? `<p class="muted">Claim source file(
 <div class="big"><div>Claimed<b>${fmt(r.claimed_mwh)} MWh</b></div><div>Verified<b>${fmt(r.verified_mwh)} MWh</b></div><div>Gap<b>${fmt(Math.max(0, r.claimed_mwh - r.verified_mwh))} MWh</b></div></div>
 <h2>Findings: the five tests</h2><table><tr><th>Test</th><th>Result</th><th>What it checks</th></tr>${TESTS.map(([k, n, , , d]) => { const t = tr[k] || { passed: 0, of: 0 }; return `<tr><td>${esc(n)}</td><td class="${t.passed === t.of && t.of ? 'yes' : 'no'}">passed ${t.passed} of ${t.of}</td><td>${esc(d)}</td></tr>`; }).join('')}</table>
 <h2>Evidence, line by line</h2><table><tr><th>Odoo PO</th><th>Vendor</th><th>Vendor ref</th><th>MWh</th><th>Certificates</th><th>Verified</th><th>Reason</th></tr>${lines.map(l => `<tr><td>${esc(l.odoo_po)}</td><td>${esc(l.vendor)}</td><td>${esc(l.vendor_ref)}</td><td>${fmt(l.mwh)}</td><td>${esc((l.certificates || []).join(', ') || 'None')}</td><td class="${l.verified ? 'yes' : 'no'}">${l.verified ? 'Yes' : 'No'}</td><td>${esc(l.reason)}</td></tr>`).join('')}</table>
-<h2>Recommendations</h2><ol>${recs.map(([, t]) => `<li>${esc(t)}</li>`).join('')}</ol>
+${Number(r.score_pct) < 70 ? `<h2>Receipt for improvement</h2>${receiptHTML(r)}` : ''}<h2>Recommendations</h2><ol>${recs.map(([, t]) => `<li>${esc(t)}</li>`).join('')}</ol>
 ${r.ai_recommended_wording ? `<h2>Recommended wording</h2><div class="box">${esc(r.ai_recommended_wording)}</div>` : ''}
 ${r.ai_summary ? `<h2>AI explanation (pending human review unless approved above)</h2><div class="box">${esc(r.ai_summary)}</div>` : ''}
 ${asObj(r.ai_sources || []).length ? `<h2>Sources the AI quoted</h2><table><tr><th>Ref</th><th>Document</th><th>Quote (checked word for word)</th></tr>${asObj(r.ai_sources).map(x => `<tr><td>${esc(x.id)}</td><td>${esc(x.title)}<br><span class="muted">${esc(x.section)} · ${esc(x.source_file)}</span></td><td>“${esc(x.quote)}”</td></tr>`).join('')}</table>` : ''}

@@ -42,7 +42,7 @@ On the sample data the headline claim scores **95.8% (Partly supported)**: 1,150
 
 | Folder | Contents |
 |---|---|
-| `app/` | The ProofPoint web app (claude.ai artifact): claim checker, attachments, review queue, Governance page, shareable badges (Platinum, Gold, Silver, Bronze, Certified by Vibes™), glossary, English/Arabic, light/dark, easy-read mode. `vendor/` holds PDF.js (Apache-2.0). |
+| `app/` | The ProofPoint web app (claude.ai artifact): claim checker, attachments, review queue, Governance page, shareable badges (Platinum, Gold, Silver, Bronze) and a private receipt for improvement, glossary, English/Arabic, light/dark, easy-read mode. `vendor/` holds PDF.js (Apache-2.0). |
 | `n8n/` | `ProofPoint_claim_check.json` (webhook → Odoo + Supabase → five tests → evidence search → Claude → save) and `ProofPoint_email_reports.json` (every 5 min: email approved reports via Outlook). |
 | `supabase/migrations/` | All ten schema migrations, in order, including the simulated half-hourly meter readings and the `search_evidence` retrieval function. |
 | `supabase/seed/` | Certificate register, evidence-library passages, service-role grants, example reviewer. |
@@ -63,7 +63,9 @@ On the sample data the headline claim scores **95.8% (Partly supported)**: 1,150
 
 ## Badges
 
-A check earns a badge once a human approves it (demo results get a watermarked "DEMO · SAMPLE DATA" badge for demo day): **Platinum** (100%, Receipts Royalty), **Gold** (95–99%, Gold-Standard Green), **Silver** (85–94%, Mostly Receipts), **Bronze** (70–84%, Green, with Footnotes) or **Certified by Vibes™** (under 70%, better luck next check). Badges download as square or story-size PNGs and post to LinkedIn, X, Facebook, WhatsApp, Telegram, Reddit, Threads, Bluesky and email (Instagram and TikTok via download and copied caption).
+A check earns a badge once a human approves it (demo results get a watermarked "DEMO · SAMPLE DATA" badge for demo day): **Platinum** (100%, Receipts Royalty), **Gold** (95–99%, Gold-Standard Green), **Silver** (85–94%, Mostly Receipts), **Bronze** (70–84%, Green, with Footnotes). Badges download as square or story-size PNGs and post to LinkedIn, X, Facebook, WhatsApp, Telegram, Reddit, Threads, Bluesky and email (Instagram and TikTok via download and copied caption).
+
+Below 70% there is no badge. The check gets a **receipt for improvement** instead: an itemised till receipt showing which tests are paid and which are owed, the MWh of proof still due, the distance to Bronze, wording that is safe to publish today and a coach's note. It stays private by design: it can be downloaded, and it is included in the downloaded report and the emailed report, but it has no social sharing buttons.
 
 ## Governance controls
 
