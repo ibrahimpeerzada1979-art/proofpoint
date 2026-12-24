@@ -201,7 +201,7 @@ const TAGS = '#ProofPoint #NoGreenwashing #ESG #RenewableEnergy #ReceiptsNotVibe
 const BADGES = [
   { id: 'platinum', min: 100, tier: 'Platinum', name: 'Receipts Royalty', stars: 5, emoji: '🏆',
     line: 'Every megawatt-hour has a birth certificate. Greenwashers, look away.',
-    metal: ['#FFFFFF', '#B9C4CE', '#EEF2F5', '#8E9BA8'], glow: '#DDE7F0',
+    metal: ['#FFFFFF', '#B8CCEB', '#EAF2FF', '#7F98C4'], glow: '#9EC3FF',
     caption: s => `Our green claim just earned ProofPoint PLATINUM: “Receipts Royalty” 🏆 ${s}% backed by evidence and signed off by a human. Every megawatt-hour has a birth certificate. Greenwashers, look away.` },
   { id: 'gold', min: 95, tier: 'Gold', name: 'Gold-Standard Green', stars: 4, emoji: '🥇',
     line: 'So close to perfect, the last few MWh are just fashionably late.',
@@ -209,7 +209,7 @@ const BADGES = [
     caption: s => `ProofPoint GOLD 🥇 “Gold-Standard Green”: ${s}% of our renewable-energy claim proven against real evidence and approved by a human reviewer. The last few MWh are just fashionably late.` },
   { id: 'silver', min: 85, tier: 'Silver', name: 'Mostly Receipts', stars: 3, emoji: '🥈',
     line: 'The evidence brought its A-game; a few MWh forgot their ID.',
-    metal: ['#F7F9FA', '#A9B2BA', '#DDE2E6', '#7C868F'], glow: '#C9D1D8',
+    metal: ['#ECEAE4', '#9B9890', '#C9C6BE', '#5F5C56'], glow: '#B5B1A8',
     caption: s => `ProofPoint SILVER 🥈 “Mostly Receipts”: ${s}% of our green claim verified and human-approved. The evidence brought its A-game; a few MWh forgot their ID. On it.` },
   { id: 'bronze', min: 70, tier: 'Bronze', name: 'Green, with Footnotes', stars: 2, emoji: '🥉',
     line: 'A podium finish, though the asterisks did most of the running.',

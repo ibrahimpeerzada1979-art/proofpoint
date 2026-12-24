@@ -339,9 +339,9 @@ button.cite:hover,button.cite:focus-visible{background:var(--neon);color:#000;ou
 .badge-net:disabled{opacity:.45;cursor:not-allowed}
 .badge-dot{width:10px;height:10px;border-radius:50%;flex:none}
 .badge-chip{padding:4px 12px;border-radius:999px;font:700 12px var(--font-display);letter-spacing:.06em;text-transform:uppercase;color:#050505}
-.badge-chip--platinum{background:linear-gradient(135deg,#fff,#b9c4ce)}
+.badge-chip--platinum{background:linear-gradient(135deg,#fff,#b8cceb)}
 .badge-chip--gold{background:linear-gradient(135deg,#fff1b8,#e0a82e)}
-.badge-chip--silver{background:linear-gradient(135deg,#f7f9fa,#a9b2ba)}
+.badge-chip--silver{background:linear-gradient(135deg,#ecebe4,#9b9890)}
 .badge-chip--bronze{background:linear-gradient(135deg,#f6c9a0,#b8692e)}
 .badge-chip--vibes{background:var(--partly)}
 
