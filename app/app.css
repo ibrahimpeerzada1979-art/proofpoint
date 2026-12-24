@@ -321,3 +321,25 @@ button.cite:hover,button.cite:focus-visible{background:var(--neon);color:#000;ou
 .email-list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .email-add{display:grid;gap:6px}
 .email-add .pp-input{flex:1;min-width:0}
+
+/* ---------- badges ---------- */
+.badge-card{display:grid;gap:14px}
+.badge-wrap{display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:22px;align-items:start}
+@media (max-width:760px){.badge-wrap{grid-template-columns:1fr}}
+.badge-frame{position:relative;aspect-ratio:1/1;border-radius:18px;overflow:hidden;border:1px solid color-mix(in srgb,var(--neon) 30%,transparent);background:#050505;box-shadow:0 0 40px color-mix(in srgb,var(--neon) 12%,transparent)}
+.badge-img{display:block;width:100%;height:100%}
+.badge-skel{position:absolute;inset:0}
+.badge-side{display:grid;gap:12px;align-content:start}
+.badge-name{font:700 26px/1.15 var(--font-display)}
+.badge-locked{color:var(--partly)}
+.badge-share{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.badge-net{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--text) 18%,transparent);background:transparent;color:inherit;font:600 13px var(--font-body);cursor:pointer;text-align:left}
+.badge-net:hover:not(:disabled),.badge-net:focus-visible{border-color:var(--neon);background:color-mix(in srgb,var(--neon) 8%,transparent);outline:none}
+.badge-net:disabled{opacity:.45;cursor:not-allowed}
+.badge-dot{width:10px;height:10px;border-radius:50%;flex:none}
+.badge-chip{padding:4px 12px;border-radius:999px;font:700 12px var(--font-display);letter-spacing:.06em;text-transform:uppercase;color:#050505}
+.badge-chip--platinum{background:linear-gradient(135deg,#fff,#b9c4ce)}
+.badge-chip--gold{background:linear-gradient(135deg,#fff1b8,#e0a82e)}
+.badge-chip--silver{background:linear-gradient(135deg,#f7f9fa,#a9b2ba)}
+.badge-chip--bronze{background:linear-gradient(135deg,#f6c9a0,#b8692e)}
+.badge-chip--vibes{background:var(--partly)}

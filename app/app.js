@@ -195,6 +195,206 @@ returning id, created_at, review_status;`);
   return rows[0] || null;
 }
 
+// ---------- badges: earned on approval, shareable to social media ----------
+const REPO_URL = 'https://github.com/ibrahimpeerzada1979-art/proofpoint';
+const TAGS = '#ProofPoint #NoGreenwashing #ESG #RenewableEnergy #ReceiptsNotVibes';
+const BADGES = [
+  { id: 'platinum', min: 100, tier: 'Platinum', name: 'Receipts Royalty', stars: 5, emoji: '🏆',
+    line: 'Every megawatt-hour has a birth certificate. Greenwashers, look away.',
+    metal: ['#FFFFFF', '#B9C4CE', '#EEF2F5', '#8E9BA8'], glow: '#DDE7F0',
+    caption: s => `Our green claim just earned ProofPoint PLATINUM: “Receipts Royalty” 🏆 ${s}% backed by evidence and signed off by a human. Every megawatt-hour has a birth certificate. Greenwashers, look away.` },
+  { id: 'gold', min: 95, tier: 'Gold', name: 'Gold-Standard Green', stars: 4, emoji: '🥇',
+    line: 'So close to perfect, the last few MWh are just fashionably late.',
+    metal: ['#FFF1B8', '#E0A82E', '#FFE27A', '#A8741A'], glow: '#F2C24E',
+    caption: s => `ProofPoint GOLD 🥇 “Gold-Standard Green”: ${s}% of our renewable-energy claim proven against real evidence and approved by a human reviewer. The last few MWh are just fashionably late.` },
+  { id: 'silver', min: 85, tier: 'Silver', name: 'Mostly Receipts', stars: 3, emoji: '🥈',
+    line: 'The evidence brought its A-game; a few MWh forgot their ID.',
+    metal: ['#F7F9FA', '#A9B2BA', '#DDE2E6', '#7C868F'], glow: '#C9D1D8',
+    caption: s => `ProofPoint SILVER 🥈 “Mostly Receipts”: ${s}% of our green claim verified and human-approved. The evidence brought its A-game; a few MWh forgot their ID. On it.` },
+  { id: 'bronze', min: 70, tier: 'Bronze', name: 'Green, with Footnotes', stars: 2, emoji: '🥉',
+    line: 'A podium finish, though the asterisks did most of the running.',
+    metal: ['#F6C9A0', '#B8692E', '#E39A5E', '#7E4119'], glow: '#D98A4E',
+    caption: s => `ProofPoint BRONZE 🥉 “Green, with Footnotes”: ${s}% of our claim verified and human-approved. A podium finish; now we're chasing down those asterisks.` },
+  { id: 'vibes', min: -1, tier: 'Not yet', name: 'Certified by Vibes™', stars: 0, emoji: '😅',
+    line: 'Big claims, thin receipts. Back to the evidence gym, champ.',
+    metal: ['#FFD27A', '#FFB020', '#FFE3A3', '#B37400'], glow: '#FFB020',
+    caption: s => `We put our green claim through ProofPoint and earned “Certified by Vibes™” 😅 Only ${s}% verified. Turns out confidence is not evidence. Back to the evidence gym; better luck next check!` }
+];
+const badgeFor = r => BADGES.find(b => Number(r.score_pct) >= b.min);
+const badgeState = r => r.review_status === 'approved' ? 'approved' : (r.id ? 'pending' : 'demo');
+function badgeCaption(r) { const b = badgeFor(r); return `${b.caption(fmt(r.score_pct, 1))}\n\nChecked with ProofPoint, the evidence engine for green claims by Team I4: ${REPO_URL}\n${TAGS}`; }
+const shortCaption = r => { const b = badgeFor(r); return `${b.emoji} ProofPoint ${b.tier === 'Not yet' ? '“Certified by Vibes™”' : b.tier.toUpperCase() + ': “' + b.name + '”'} · ${fmt(r.score_pct, 1)}% verified, human-approved.`; };
+
+function wrapLines(x, text, maxW) {
+  const out = []; let line = '';
+  for (const w of String(text).split(' ')) { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }
+  if (line) out.push(line); return out;
+}
+function star(x, cx, cy, r, fill) {
+  x.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; x.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); }
+  x.closePath(); x.fillStyle = fill; x.fill();
+}
+async function drawBadge(r, size = 'square') {
+  try { await document.fonts.ready; } catch (e) {}
+  const b = badgeFor(r), state = badgeState(r), W = 1080, H = size === 'story' ? 1920 : 1080;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const neon = '#39FF14', ink = '#F2F2EE', mute = '#A3A3A3', vibes = b.id === 'vibes';
+  const cy = size === 'story' ? 760 : 410, R = 250;
+  // stage
+  x.fillStyle = '#050505'; x.fillRect(0, 0, W, H);
+  x.strokeStyle = 'rgba(57,255,20,.06)'; x.lineWidth = 1;
+  for (let i = 0; i < W; i += 54) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); }
+  for (let i = 0; i < H; i += 54) { x.beginPath(); x.moveTo(0, i); x.lineTo(W, i); x.stroke(); }
+  const g = x.createRadialGradient(W / 2, cy, 40, W / 2, cy, 560); g.addColorStop(0, b.glow + '55'); g.addColorStop(1, '#05050500');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // header
+  x.textAlign = 'center'; x.fillStyle = ink; x.font = '700 40px "Space Grotesk", Arial';
+  x.fillText('ProofPoint™', W / 2, size === 'story' ? 200 : 86);
+  x.fillStyle = neon; x.font = '600 20px Inter, Arial'; x.fillText('EVIDENCE BADGE', W / 2, size === 'story' ? 240 : 120);
+  const big = size === 'story' ? 1.32 : 1;
+  x.save(); x.translate(W / 2, cy); x.scale(big, big); x.translate(-W / 2, -cy);
+  if (!vibes) {
+    // ribbon tails
+    const mg = x.createLinearGradient(W / 2 - 160, 0, W / 2 + 160, 0); b.metal.forEach((m, i) => mg.addColorStop(i / (b.metal.length - 1), m));
+    x.fillStyle = mg; x.globalAlpha = 0.9;
+    x.beginPath(); x.moveTo(W / 2 - 150, cy + 150); x.lineTo(W / 2 - 60, cy + 190); x.lineTo(W / 2 - 100, cy + 322); x.lineTo(W / 2 - 150, cy + 290); x.lineTo(W / 2 - 200, cy + 312); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(W / 2 + 150, cy + 150); x.lineTo(W / 2 + 60, cy + 190); x.lineTo(W / 2 + 100, cy + 322); x.lineTo(W / 2 + 150, cy + 290); x.lineTo(W / 2 + 200, cy + 312); x.closePath(); x.fill();
+    x.globalAlpha = 1;
+    // medal: metal ring with scalloped edge
+    const ring = x.createLinearGradient(W / 2 - R, cy - R, W / 2 + R, cy + R); b.metal.forEach((m, i) => ring.addColorStop(i / (b.metal.length - 1), m));
+    x.shadowColor = b.glow; x.shadowBlur = 50; x.fillStyle = ring; x.beginPath();
+    for (let i = 0; i <= 72; i++) { const a = i / 72 * Math.PI * 2, rr = R + (i % 2 ? 0 : 9); x.lineTo(W / 2 + rr * Math.cos(a), cy + rr * Math.sin(a)); }
+    x.fill(); x.shadowBlur = 0;
+    x.fillStyle = '#0A0A0A'; x.beginPath(); x.arc(W / 2, cy, R - 40, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = neon; x.lineWidth = 3; x.beginPath(); x.arc(W / 2, cy, R - 56, 0, Math.PI * 2); x.stroke();
+    for (let i = 0; i < 5; i++) star(x, W / 2 + (i - 2) * 46, cy - 118, 17, i < b.stars ? b.metal[1] : '#2A2A2A');
+    x.fillStyle = b.metal[0]; x.font = '700 30px "Space Grotesk", Arial'; x.fillText(b.tier.toUpperCase(), W / 2, cy - 52);
+    x.fillStyle = ink; x.font = '700 104px "Space Grotesk", Arial'; x.fillText(fmt(r.score_pct, 1) + '%', W / 2, cy + 50);
+    x.fillStyle = mute; x.font = '600 20px Inter, Arial'; x.fillText('OF THE CLAIM VERIFIED', W / 2, cy + 92);
+  } else {
+    // the rubber stamp: tilted, slightly imperfect
+    x.save(); x.translate(W / 2, cy); x.rotate(-0.16);
+    x.strokeStyle = b.glow; x.lineWidth = 14; x.beginPath(); x.arc(0, 0, R - 10, 0, Math.PI * 2); x.stroke();
+    x.lineWidth = 4; x.beginPath(); x.arc(0, 0, R - 38, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = b.glow; x.font = '400 70px "Permanent Marker", "Arial Black", sans-serif'; x.fillText('CERTIFIED', 0, -40);
+    x.font = '400 64px "Permanent Marker", "Arial Black", sans-serif'; x.fillText('BY VIBES™', 0, 34);
+    x.font = '600 26px Inter, Arial'; x.fillText(`only ${fmt(r.score_pct, 1)}% verified`, 0, 96);
+    x.restore();
+    x.fillStyle = mute; x.font = '600 22px Inter, Arial'; x.fillText('NOT YET  ·  TRY AGAIN WITH RECEIPTS', W / 2, cy + R + 50);
+  }
+  x.restore();
+  // name + witty line
+  const ny = cy + (vibes ? 360 : 420) * big;
+  x.fillStyle = vibes ? b.glow : b.metal[0]; x.font = '700 60px "Space Grotesk", Arial'; x.fillText(vibes ? 'Better luck next check!' : b.name, W / 2, ny);
+  x.fillStyle = ink; x.font = '400 32px Inter, Arial';
+  wrapLines(x, b.line, 860).slice(0, 3).forEach((ln, i) => x.fillText(ln, W / 2, ny + 58 + i * 44));
+  // claim (story only)
+  if (size === 'story') {
+    x.fillStyle = mute; x.font = 'italic 400 30px Inter, Arial';
+    wrapLines(x, '“' + r.claim_text + '”', 860).slice(0, 4).forEach((ln, i) => x.fillText(ln, W / 2, ny + 250 + i * 42));
+  }
+  // footer
+  x.fillStyle = neon; x.fillRect(0, H - 96, W, 96);
+  x.fillStyle = '#050505'; x.textAlign = 'left'; x.font = '700 28px "Space Grotesk", Arial'; x.fillText('TEAM I4', 44, H - 38);
+  x.font = '400 26px "Permanent Marker", "Space Grotesk", Arial'; x.fillText('An eye for evidence. A nose for nonsense.', 190, H - 38);
+  x.textAlign = 'right'; x.font = '600 22px Inter, Arial';
+  x.fillText(r.id ? `Check #${r.id} · ${state === 'approved' ? 'Human-approved ✓' : 'Pending review'}` : 'Demo', W - 44, H - 38);
+  // locks
+  if (state !== 'approved') {
+    x.save(); x.translate(W / 2, cy + 40); x.rotate(-0.42);
+    x.fillStyle = 'rgba(255,176,32,.92)'; x.fillRect(-W, -46, W * 2, 92);
+    x.fillStyle = '#050505'; x.textAlign = 'center'; x.font = '700 40px "Space Grotesk", Arial';
+    x.fillText(state === 'demo' ? 'DEMO PREVIEW · NOT FOR POSTING' : 'PENDING HUMAN REVIEW', 0, 14);
+    x.restore();
+  }
+  return new Promise(res => c.toBlob(res, 'image/png'));
+}
+
+const SOCIAL = [
+  { id: 'linkedin', name: 'LinkedIn', color: '#0A66C2', url: r => `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(badgeCaption(r))}` },
+  { id: 'x', name: 'X', color: '#E7E9EA', url: r => `https://x.com/intent/post?text=${encodeURIComponent(shortCaption(r) + ' ' + TAGS)}&url=${encodeURIComponent(REPO_URL)}` },
+  { id: 'facebook', name: 'Facebook', color: '#1877F2', url: r => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(REPO_URL)}&quote=${encodeURIComponent(badgeCaption(r))}` },
+  { id: 'whatsapp', name: 'WhatsApp', color: '#25D366', url: r => `https://wa.me/?text=${encodeURIComponent(badgeCaption(r))}` },
+  { id: 'telegram', name: 'Telegram', color: '#2AABEE', url: r => `https://t.me/share/url?url=${encodeURIComponent(REPO_URL)}&text=${encodeURIComponent(shortCaption(r))}` },
+  { id: 'reddit', name: 'Reddit', color: '#FF4500', url: r => `https://www.reddit.com/submit?url=${encodeURIComponent(REPO_URL)}&title=${encodeURIComponent(shortCaption(r))}` },
+  { id: 'threads', name: 'Threads', color: '#F2F2EE', url: r => `https://www.threads.net/intent/post?text=${encodeURIComponent(badgeCaption(r))}` },
+  { id: 'bluesky', name: 'Bluesky', color: '#1185FE', url: r => `https://bsky.app/intent/compose?text=${encodeURIComponent((shortCaption(r) + ' ' + REPO_URL + ' ' + TAGS).slice(0, 300))}` },
+  { id: 'email', name: 'Email', color: '#A3A3A3', url: r => `mailto:?subject=${encodeURIComponent('Our ProofPoint badge: ' + badgeFor(r).name)}&body=${encodeURIComponent(badgeCaption(r))}` },
+  { id: 'instagram', name: 'Instagram', color: '#E1306C', app: 'https://www.instagram.com/', size: 'story' },
+  { id: 'tiktok', name: 'TikTok', color: '#25F4EE', app: 'https://www.tiktok.com/upload', size: 'story' }
+];
+
+function badgeCard(r) {
+  const b = badgeFor(r), state = badgeState(r), open = state === 'approved';
+  const note = open ? 'Approved by a human reviewer, so this badge is yours to post.'
+    : state === 'pending' ? 'Badges unlock once a named reviewer approves this check. AI explains, maths decides, a human signs.'
+    : 'Demo preview. Run a live check and have it approved to earn a badge you can post.';
+  return `<section class="pp-card badge-card" aria-labelledby="bdH">
+    <div class="sec-head" style="margin:0"><span class="pp-badge-icon">${I('trophy', { size: 22 })}</span><h2 class="h2" id="bdH" style="margin:0">${L('Your ProofPoint badge')}</h2>
+      <span class="badge-chip badge-chip--${b.id}">${esc(L(b.id === 'vibes' ? 'Certified by Vibes™' : b.tier))}</span></div>
+    <div class="badge-wrap">
+      <div class="badge-frame"><img class="badge-img" data-badge-img alt="${esc(b.name + ' badge, ' + fmt(r.score_pct, 1) + '% verified')}"><div class="pp-skel badge-skel" data-badge-skel></div></div>
+      <div class="badge-side">
+        <div class="badge-name">${esc(b.name)}</div>
+        <p class="body" style="margin:0">${esc(b.line)}</p>
+        <p class="caption ${open ? 'pp-muted' : 'badge-locked'}" style="margin:0">${I(open ? 'supported' : 'lock', { size: 14 })} ${L(note)}</p>
+        <div class="badge-share" role="group" aria-label="${esc(L('Post your badge'))}">
+          ${SOCIAL.map(p => `<button type="button" class="badge-net" data-net="${p.id}" ${open ? '' : 'disabled'} title="${esc(p.app ? L('Saves the image and copies the caption for') + ' ' + p.name : L('Post on') + ' ' + p.name)}"><span class="badge-dot" style="background:${p.color}"></span>${esc(p.name)}</button>`).join('')}
+        </div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <button type="button" class="pp-btn pp-btn--primary" data-badge-share ${open ? '' : 'disabled'} hidden>${I('send')}${L('Share…')}</button>
+          <button type="button" class="pp-btn pp-btn--secondary" data-badge-dl="square" ${open ? '' : 'disabled'}>${I('download')}${L('Download (square)')}</button>
+          <button type="button" class="pp-btn pp-btn--secondary" data-badge-dl="story" ${open ? '' : 'disabled'}>${I('download')}${L('Download (story)')}</button>
+          <button type="button" class="pp-btn pp-btn--ghost" data-badge-copy ${open ? '' : 'disabled'}>${I('copy')}${L('Copy caption')}</button>
+        </div>
+      </div></div></section>`;
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {
+    try { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e2) { return false; }
+  }
+}
+async function saveBadge(r, size) {
+  const blob = await drawBadge(r, size), b = badgeFor(r), name = `ProofPoint_${b.id}_badge_${size}${r.id ? '_check' + r.id : ''}.png`;
+  if (downloads) { await downloads.save({ filename: name, data: blob }); return name; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return name;
+}
+window.__ppBadges = { drawBadge, badgeCaption, SOCIAL, render: r => renderResult(r) };   // test hook
+function wireBadge(box, r) {
+  const card = box.querySelector('.badge-card'); if (!card) return;
+  const open = badgeState(r) === 'approved';
+  drawBadge(r, 'square').then(blob => { const img = card.querySelector('[data-badge-img]'); img.src = URL.createObjectURL(blob); img.onload = () => { const sk = card.querySelector('[data-badge-skel]'); if (sk) sk.remove(); }; });
+  if (!open) return;
+  card.querySelectorAll('[data-net]').forEach(btn => btn.onclick = async () => {
+    const p = SOCIAL.find(s => s.id === btn.dataset.net);
+    if (p.app) {
+      try { await saveBadge(r, p.size); } catch (e) { PP.toast("The badge wasn't saved. Please try again.", { tone: 'error' }); return; }
+      const ok = await copyText(badgeCaption(r));
+      PP.toast(ok ? `Badge saved and caption copied. Open ${p.name}, add the image and paste the caption.` : `Badge saved. Open ${p.name} and add it; the caption is in "Copy caption".`);
+      window.open(p.app, '_blank', 'noopener');
+      return;
+    }
+    const w = window.open(p.url(r), '_blank', 'noopener');
+    if (!w) PP.toast('Your browser blocked the pop-up. Allow pop-ups for this page, or use Copy caption.', { tone: 'info' });
+    else PP.toast(`Opening ${p.name}. Tip: add the downloaded badge image to your post.`);
+  });
+  card.querySelectorAll('[data-badge-dl]').forEach(btn => btn.onclick = async () => {
+    try { await saveBadge(r, btn.dataset.badgeDl); PP.toast(btn.dataset.badgeDl === 'story' ? 'Story-size badge saved. Built for Instagram, TikTok and WhatsApp status.' : 'Badge saved. Frame-worthy, frankly.'); }
+    catch (e) { PP.toast("The badge wasn't saved. Please try again.", { tone: 'error' }); }
+  });
+  card.querySelector('[data-badge-copy]').onclick = async () => PP.toast(await copyText(badgeCaption(r)) ? 'Caption copied. Paste it with pride.' : 'Copy was blocked here. Select the caption from a post window instead.', { tone: 'info' });
+  // native share sheet (phones, some desktops) carries the image itself
+  const sh = card.querySelector('[data-badge-share]');
+  drawBadge(r, 'square').then(blob => {
+    const file = new File([blob], `ProofPoint_${badgeFor(r).id}_badge.png`, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      sh.hidden = false;
+      sh.onclick = async () => { try { await navigator.share({ files: [file], title: 'ProofPoint badge', text: badgeCaption(r) }); } catch (e) { if (e && e.name !== 'AbortError') PP.toast('Sharing was blocked here. Use Download and post it yourself.', { tone: 'info' }); } };
+    }
+  });
+}
+
 // ---------- emailing the report (sent by the n8n "email approved reports" workflow) ----------
 const EMAIL_STATUS = {
   not_requested: ['mail', 'warn', 'No email requested yet'],
@@ -339,7 +539,7 @@ function renderResult(r, opts = {}) {
   h += `<section class="pp-card"><div class="sec-head"><span class="pp-badge-icon pp-badge-icon--neon">${I('target', { size: 22 })}</span><h2 class="h2" style="margin:0">Findings and recommendations</h2></div>
     <ol class="recs" style="margin-top:16px">${recommendations(r).map(([ic, t]) => `<li><span class="pp-badge-icon">${I(ic, { size: 18 })}</span><span class="body">${esc(t)}</span></li>`).join('')}</ol></section>
   <aside class="pp-callout" role="note">${I('shield', { size: 22 })}<div><h4>Governance flags</h4><ul>${flagItems.join('') || '<li>None.</li>'}</ul></div></aside>`;
-  h += emailCard(r);
+  h += badgeCard(r) + emailCard(r);
   if (opts.review) h += opts.review;
   const box = opts.into || $('resultBody');
   box.innerHTML = h;
@@ -347,6 +547,7 @@ function renderResult(r, opts = {}) {
   PP.hydrate(box);
   PP.dial(box.querySelector('#dial'), pct);
   wireEmailCard(box, r, opts);
+  wireBadge(box, r);
   box.querySelectorAll('button.cite[data-src]').forEach(b => b.onclick = () => { const li = box.querySelector('#src-' + b.dataset.src); if (!li) return; li.scrollIntoView({ behavior: PP.reducedMotion() ? 'auto' : 'smooth', block: 'center' }); li.classList.remove('src-flash'); void li.offsetWidth; li.classList.add('src-flash'); });
   if (LANG === 'ar') setTimeout(() => box.querySelectorAll('.pp-dial-label').forEach(e => e.textContent = 'نتيجة الأدلة'), 0);
   box.querySelectorAll('.pp-table .pp-iconbtn').forEach(b => b.onclick = () => { const d = $(b.getAttribute('aria-controls')), open = b.getAttribute('aria-expanded') === 'true'; b.setAttribute('aria-expanded', !open); d.hidden = open; b.style.transform = open ? '' : 'rotate(180deg)'; });

@@ -42,7 +42,7 @@ On the sample data the headline claim scores **95.8% (Partly supported)**: 1,150
 
 | Folder | Contents |
 |---|---|
-| `app/` | The ProofPoint web app (claude.ai artifact): claim checker, attachments, review queue, Governance page, glossary, English/Arabic, light/dark, easy-read mode. `vendor/` holds PDF.js (Apache-2.0). |
+| `app/` | The ProofPoint web app (claude.ai artifact): claim checker, attachments, review queue, Governance page, shareable badges (Platinum, Gold, Silver, Bronze, Certified by Vibes™), glossary, English/Arabic, light/dark, easy-read mode. `vendor/` holds PDF.js (Apache-2.0). |
 | `n8n/` | `ProofPoint_claim_check.json` (webhook → Odoo + Supabase → five tests → evidence search → Claude → save) and `ProofPoint_email_reports.json` (every 5 min: email approved reports via Outlook). |
 | `supabase/migrations/` | All ten schema migrations, in order, including the simulated half-hourly meter readings and the `search_evidence` retrieval function. |
 | `supabase/seed/` | Certificate register, evidence-library passages, service-role grants, example reviewer. |
@@ -60,6 +60,10 @@ On the sample data the headline claim scores **95.8% (Partly supported)**: 1,150
 3. **App.** Publish `app/` as a claude.ai artifact with these capabilities: `mcp` (Supabase `execute_sql`, Odoo `search_read`), `sample` (with images), `user` (profile, email), `assets`, `downloads`, `tts`, `dictation`. Viewers connect their own Supabase and Odoo connectors; without them the app runs in demo mode.
 4. **n8n.** Import both workflows, connect the Supabase (service role), Anthropic and Microsoft Outlook credentials, and activate.
 5. **Check it.** `node tests/run_tests.js` should print *All tests passed*.
+
+## Badges
+
+A check earns a badge once a human approves it: **Platinum** (100%, Receipts Royalty), **Gold** (95–99%, Gold-Standard Green), **Silver** (85–94%, Mostly Receipts), **Bronze** (70–84%, Green, with Footnotes) or **Certified by Vibes™** (under 70%, better luck next check). Badges download as square or story-size PNGs and post to LinkedIn, X, Facebook, WhatsApp, Telegram, Reddit, Threads, Bluesky and email (Instagram and TikTok via download and copied caption).
 
 ## Governance controls
 
