@@ -1,3 +1,5 @@
+<p><img src="brand/proofpoint-logo-light.png" alt="ProofPoint™" height="56"></p>
+
 # ProofPoint™
 
 **An eye for evidence. A nose for nonsense.**
@@ -6,7 +8,7 @@ ProofPoint checks renewable-energy claims ("our HQ ran on 1,200 MWh of renewable
 
 > **AI explains. Maths decides. A human signs.**
 
-Developed by **Team I4** for the AI Fellowship demo day. All company, supplier, certificate and audit data in this repository is **fictional sample data**.
+<img src="brand/team-i4-logo-light.png" alt="Team I4 logo" width="40" align="left"> Developed by **Team I4** for the AI Fellowship demo day. All company, supplier, certificate and audit data in this repository is **fictional sample data**.
 
 ---
 
@@ -85,4 +87,6 @@ Indicative mapping for demonstration, not a certification. The app's Governance 
 
 - Sample data only. Names such as Sunfield Solar PPA LLC, Gulf Green Power Trading FZE and Oasis Assurance Partners are invented. Real public emission factors are cited with their licences in the `emission_factors` table (Ember via Our World in Data, CC BY 4.0; UK Government conversion factors 2025, OGL v3.0).
 - PDF.js © Mozilla, Apache License 2.0 (`app/vendor/pdfjs-LICENSE.txt`).
+<img src="brand/team-i4-logo-light.png" alt="Team I4 logo" width="32">
+
 - ProofPoint™ and the Team I4 logo™ are trademarks of Team I4. © 2026 Team I4. All rights reserved.

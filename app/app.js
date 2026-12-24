@@ -233,6 +233,21 @@ function star(x, cx, cy, r, fill) {
   for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; x.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); }
   x.closePath(); x.fillStyle = fill; x.fill();
 }
+// The Team I4 logo (same drawing as the site footer): a tilted neon tile with the eye, the I and the 4.
+const i4Svg = (ink, neon, eye, px) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="${px}" height="${px}" role="img" aria-label="Team I4 logo"><g transform="rotate(-8 60 60)"><rect x="16" y="18" width="88" height="88" rx="20" fill="${ink}"/><rect x="10" y="12" width="88" height="88" rx="20" fill="${neon}" stroke="${ink}" stroke-width="3"/><path d="M22 34 q11-12 22 0 q-11 12-22 0z" fill="${eye}" stroke="${ink}" stroke-width="2.5"/><circle cx="33" cy="34" r="4.2" fill="${ink}"/><circle cx="34.5" cy="32.5" r="1.3" fill="${neon}"/><rect x="26" y="46" width="14" height="40" rx="3" fill="${ink}"/><path d="M70 32 L48 68 H82 M70 32 V88" fill="none" stroke="${ink}" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/><rect x="88" y="98" width="4.5" height="14" rx="2.2" fill="${neon}"/><rect x="62" y="98" width="4" height="9" rx="2" fill="${neon}"/></g></svg>`;
+const I4_SVG_LIGHT = i4Svg('#121212', '#39FF14', '#FFFFFF', 34);
+function drawI4(x, cx, cy, size, ink = '#EDEDE9', neon = '#39FF14', eye = '#050505') {
+  const k = size / 120; x.save(); x.translate(cx - size / 2, cy - size / 2); x.scale(k, k);
+  x.translate(60, 60); x.rotate(-8 * Math.PI / 180); x.translate(-60, -60);
+  const rr = (a, b, w, h, r, f) => { x.beginPath(); x.roundRect(a, b, w, h, r); x.fillStyle = f; x.fill(); };
+  rr(16, 18, 88, 88, 20, ink); rr(10, 12, 88, 88, 20, neon); x.strokeStyle = ink; x.lineWidth = 3; x.stroke();
+  const e = new Path2D('M22 34 q11-12 22 0 q-11 12-22 0z'); x.fillStyle = eye; x.fill(e); x.lineWidth = 2.5; x.stroke(e);
+  x.fillStyle = ink; x.beginPath(); x.arc(33, 34, 4.2, 0, Math.PI * 2); x.fill(); x.fillStyle = neon; x.beginPath(); x.arc(34.5, 32.5, 1.3, 0, Math.PI * 2); x.fill();
+  rr(26, 46, 14, 40, 3, ink);
+  x.lineWidth = 13; x.lineJoin = 'round'; x.lineCap = 'round'; x.stroke(new Path2D('M70 32 L48 68 H82 M70 32 V88'));
+  rr(88, 98, 4.5, 14, 2.2, neon); rr(62, 98, 4, 9, 2, neon);
+  x.restore();
+}
 // The ProofPoint logo lockup on a canvas: the app's mark (rounded square + tick) and the Space Grotesk wordmark.
 function drawLogo(x, ax, cy, size, ink, tick, align = 'center') {
   const k = size / 24, fs = Math.round(size * 0.74), gap = size * 0.3;
@@ -368,7 +383,9 @@ async function drawBadge(r, size = 'square') {
   // colophon
   const fy = H - 112;
   x.strokeStyle = accent; x.globalAlpha = 0.45; x.lineWidth = 1; x.beginPath(); x.moveTo(W / 2 - 300, fy); x.lineTo(W / 2 + 300, fy); x.stroke(); x.globalAlpha = 1;
-  x.fillStyle = mute; set('600 14px Cinzel, Georgia, serif', '4px'); x.fillText('TEAM I4  ·  AN EYE FOR EVIDENCE, A NOSE FOR NONSENSE', W / 2 + 2, fy + 32);
+  x.fillStyle = mute; set('600 14px Cinzel, Georgia, serif', '4px');
+  { const t = 'TEAM I4  ·  AN EYE FOR EVIDENCE, A NOSE FOR NONSENSE', tw = x.measureText(t).width, L0 = W / 2 - (tw + 52) / 2;
+    drawI4(x, L0 + 19, fy + 27, 40); x.fillText(t, L0 + 52 + tw / 2, fy + 32); }
   x.fillStyle = state === 'approved' ? neon : '#FFB020'; set('700 14px Cinzel, Georgia, serif', '4px');
   x.fillText(r.id ? `CHECK NO. ${r.id}  ·  ${state === 'approved' ? 'HUMAN-APPROVED' : 'PENDING REVIEW'}` : 'DEMONSTRATION  ·  SAMPLE DATA', W / 2 + 2, fy + 58);
   set('400 10px Inter', '0px');
@@ -471,7 +488,7 @@ async function drawReceipt(r) {
   rule(); left('CHANGE GIVEN (safe to publish today):', mono(600, 26)); left('“' + d.wording + '”', mono(400, 26));
   rule(); center("COACH'S NOTE", mono(600, 28), ink); center(RECEIPT_COPY.coach(d), mono(400, 26), ink); center(RECEIPT_COPY.origin, mono(400, 26), ink);
   y += 8; [...RECEIPT_COPY.refunds, ...RECEIPT_COPY.keep].forEach(t => center(t));
-  y += 14; add({ k: 'bar' }, 110); center(RECEIPT_COPY.staff, mono(400, 22)); center('Team I4 · An eye for evidence, a nose for nonsense', mono(400, 22));
+  y += 14; add({ k: 'bar' }, 110); center(RECEIPT_COPY.staff, mono(400, 22)); y += 8; add({ k: 'i4' }, 76); center('Team I4 · An eye for evidence, a nose for nonsense', mono(400, 22));
   const H = y + 60;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
   // torn paper
@@ -487,6 +504,7 @@ async function drawReceipt(r) {
     else if (o.k === 'l') { x.font = o.f; x.fillStyle = o.c; x.textAlign = 'left'; x.fillText(o.t, M + o.ind, by); }
     else if (o.k === 'kv') { x.font = o.f; x.fillStyle = ink; x.textAlign = 'left'; x.fillText(o.a, M, by); x.fillStyle = o.c; x.textAlign = 'right'; x.fillText(o.b, W - M, by); }
     else if (o.k === 'rule') { x.strokeStyle = '#8E8B82'; x.lineWidth = 2; x.setLineDash([10, 8]); x.beginPath(); x.moveTo(M, o.y + 8); x.lineTo(W - M, o.y + 8); x.stroke(); x.setLineDash([]); }
+    else if (o.k === 'i4') drawI4(x, W / 2, o.y + 34, 64, ink, '#39FF14', paper);
     else if (o.k === 'stamp') {
       const st = state === 'demo' ? ['DEMO · SAMPLE DATA', owed] : state === 'pending' ? ['AWAITING HUMAN REVIEW', '#A15C00'] : ['REVIEWED BY A HUMAN', paid];
       x.save(); x.translate(W / 2, o.y + 42); x.rotate(-0.06); x.globalAlpha = 0.8; x.strokeStyle = st[1]; x.fillStyle = st[1];
@@ -543,9 +561,9 @@ function receiptHTML(r) {
 <div>${esc(RECEIPT_COPY.accepted)}</div><div class="m">${esc(RECEIPT_COPY.declined)}</div><hr>
 <div><b>CHANGE GIVEN (safe to publish today):</b><br>“${esc(d.wording)}”</div><hr>
 <div class="rc"><b>COACH'S NOTE</b><br>${esc(RECEIPT_COPY.coach(d))}<br>${esc(RECEIPT_COPY.origin)}</div>
-<div class="rc m" style="margin-top:6px">${[...RECEIPT_COPY.refunds, RECEIPT_COPY.keep.join(' '), ...RECEIPT_COPY.staff.split(' · ')].map(esc).join('<br>')}</div></div>`;
+<div class="rc m" style="margin-top:6px">${[...RECEIPT_COPY.refunds, RECEIPT_COPY.keep.join(' '), ...RECEIPT_COPY.staff.split(' · ')].map(esc).join('<br>')}</div><div class="rc i4l">${i4Svg('#121212', '#39FF14', '#F7F5EE', 30)}<span>Team I4 · An eye for evidence, a nose for nonsense</span></div></div>`;
 }
-const RECEIPT_CSS = `.rcpt{font:10.5pt/1.5 "IBM Plex Mono","Courier New",monospace;background:#F7F5EE;color:#141414;max-width:440px;margin:8px 0 18px;padding:18px 22px;border:1px dashed #8E8B82;page-break-inside:avoid}.rcpt .rc{text-align:center}.rcpt .rc:first-child{display:flex;justify-content:center;align-items:center;gap:6px;font:700 14pt 'Space Grotesk',Arial,sans-serif}.rcpt .t{font-weight:600;font-size:12pt;margin-top:6px}.rcpt .m{color:#5E5C55}.rcpt hr{border:0;border-top:1px dashed #8E8B82;margin:10px 0}.rcpt table{width:100%;border-collapse:collapse;margin:0}.rcpt td{padding:1px 0;border:0;background:none}.rcpt .r{text-align:right}.rcpt .ok{color:#187A00}.rcpt .no{color:#B3261E;font-weight:600}`;
+const RECEIPT_CSS = `.rcpt{font:10.5pt/1.5 "IBM Plex Mono","Courier New",monospace;background:#F7F5EE;color:#141414;max-width:440px;margin:8px 0 18px;padding:18px 22px;border:1px dashed #8E8B82;page-break-inside:avoid}.rcpt .rc{text-align:center}.rcpt .rc:first-child{display:flex;justify-content:center;align-items:center;gap:6px;font:700 14pt 'Space Grotesk',Arial,sans-serif}.rcpt .t{font-weight:600;font-size:12pt;margin-top:6px}.rcpt .m{color:#5E5C55}.rcpt hr{border:0;border-top:1px dashed #8E8B82;margin:10px 0}.rcpt table{width:100%;border-collapse:collapse;margin:0}.rcpt td{padding:1px 0;border:0;background:none}.rcpt .r{text-align:right}.rcpt .ok{color:#187A00}.rcpt .no{color:#B3261E;font-weight:600}.rcpt .i4l{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:10px;color:#5E5C55;font-size:9.5pt}`;
 
 const SOCIAL = [
   { id: 'linkedin', name: 'LinkedIn', color: '#0A66C2', url: r => `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(badgeCaption(r))}` },
@@ -596,7 +614,7 @@ async function saveBadge(r, size) {
   if (downloads) { await downloads.save({ filename: name, data: blob }); return name; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return name;
 }
-window.__ppBadges = { drawBadge, drawReceipt, receiptData, badgeCaption, SOCIAL, render: r => renderResult(r), report: r => reportHTML(r) };   // test hook
+window.__ppBadges = { drawBadge, drawReceipt, drawI4, shareCard, setDownloads: d => { downloads = d; }, receiptData, badgeCaption, SOCIAL, render: r => renderResult(r), report: r => reportHTML(r) };   // test hook
 function wireBadge(box, r) {
   const card = box.querySelector('.badge-card'); if (!card) return;
   paintLegend(card);
@@ -898,7 +916,7 @@ h1{font-size:22pt;margin:0 0 4px}h2{font-size:14pt;margin:22px 0 8px;border-bott
 .big{display:flex;gap:12px;margin:12px 0}.big div{flex:1;border:1px solid #ccc;border-radius:8px;padding:10px}.big b{display:block;font-size:20pt}
 table{width:100%;border-collapse:collapse;font-size:10.5pt}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #ddd;vertical-align:top}th{background:#f0f0e9}
 .no{color:#c42626;font-weight:700}.yes{color:#187a00;font-weight:700}.box{border:1px solid #ccc;border-radius:8px;padding:10px 12px;background:#fafaf7}
-ol li{margin-bottom:6px}.foot{margin-top:28px;font-size:9.5pt;color:#4a4a45;border-top:1px solid #ccc;padding-top:8px}
+ol li{margin-bottom:6px}.foot{margin-top:28px;font-size:9.5pt;color:#4a4a45;border-top:1px solid #ccc;padding-top:8px;display:flex;gap:10px;align-items:center}.foot svg{flex:none}
 .btn{position:fixed;bottom:16px;right:16px;padding:10px 16px;background:#187a00;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer}@media print{.btn{display:none}}
 ${Number(r.score_pct) < 70 ? RECEIPT_CSS : ''}</style></head><body>
 <button class="btn" onclick="window.print()">Print / save as PDF</button>
@@ -916,7 +934,7 @@ ${r.ai_summary ? `<h2>AI explanation (pending human review unless approved above
 ${asObj(r.ai_sources || []).length ? `<h2>Sources the AI quoted</h2><table><tr><th>Ref</th><th>Document</th><th>Quote (checked word for word)</th></tr>${asObj(r.ai_sources).map(x => `<tr><td>${esc(x.id)}</td><td>${esc(x.title)}<br><span class="muted">${esc(x.section)} · ${esc(x.source_file)}</span></td><td>“${esc(x.quote)}”</td></tr>`).join('')}</table>` : ''}
 <h2>Governance flags</h2><ul>${flags.map(f => `<li>${esc(f.issue)}</li>`).join('') || '<li>None raised by the evidence tests.</li>'}</ul>
 <p class="muted">The score comes from deterministic tests on the evidence. AI text explains the result and never changes it. Nothing should be published until a named reviewer approves this check.</p>
-<div class="foot">ProofPoint™ and the Team I4 logo™ are trademarks of Team I4. © ${now.getFullYear()} Team I4. All rights reserved. Developed by Team I4. An eye for evidence. A nose for nonsense.</div>
+<div class="foot">${I4_SVG_LIGHT}<span>ProofPoint™ and the Team I4 logo™ are trademarks of Team I4. © ${now.getFullYear()} Team I4. All rights reserved. Developed by Team I4. An eye for evidence. A nose for nonsense.</span></div>
 </body></html>`;
 }
 $('printReport').onclick = async () => {
@@ -1335,8 +1353,8 @@ async function shareCard(r) {
   for (const w of words) { if (x.measureText(line + w).width > 640) { x.fillText(line, 480, y); line = ''; y += 36; if (y > 330) break; } line += w + ' '; } if (y <= 330) x.fillText(line, 480, y);
   x.fillStyle = neon; x.font = '600 34px "JetBrains Mono", monospace'; x.fillText(`${fmt(r.verified_mwh)} / ${fmt(r.claimed_mwh)} MWh verified`, 480, 410);
   x.fillStyle = mute; x.font = '400 20px Inter, Arial'; x.fillText(`${r.site} · ${r.reporting_year}${r.review_status === 'approved' ? ' · approved by a reviewer' : ' · pending human review'}`, 480, 452);
-  x.fillStyle = neon; x.fillRect(0, H - 70, W, 70); x.fillStyle = '#050505'; x.font = '700 24px "Space Grotesk", Arial'; x.fillText('TEAM I4', 40, H - 27);
-  x.font = '400 22px "Permanent Marker", "Space Grotesk", Arial'; x.fillText('An eye for evidence. A nose for nonsense.', 170, H - 27);
+  x.fillStyle = neon; x.fillRect(0, H - 70, W, 70); drawI4(x, 66, H - 37, 52, '#050505', '#39FF14', '#F4F1E8'); x.textAlign = 'left'; x.fillStyle = '#050505'; x.font = '700 24px "Space Grotesk", Arial'; x.fillText('TEAM I4', 104, H - 27);
+  x.font = '400 22px "Permanent Marker", "Space Grotesk", Arial'; x.fillText('An eye for evidence. A nose for nonsense.', 234, H - 27);
   const blob = await new Promise(res => c.toBlob(res, 'image/png'));
   try { await downloads.save({ filename: 'ProofPoint_verdict_card.png', data: blob }); PP.toast('Card saved. Go forth and post responsibly.'); }
   catch (e) { PP.toast("The card wasn't saved. Please try again.", { tone: 'error' }); }
