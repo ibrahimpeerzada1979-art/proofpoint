@@ -237,6 +237,25 @@ function star(x, cx, cy, r, fill) {
   for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; x.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); }
   x.closePath(); x.fillStyle = fill; x.fill();
 }
+// The ProofPoint logo lockup on a canvas: the app's mark (rounded square + tick) and the Space Grotesk wordmark.
+function drawLogo(x, ax, cy, size, ink, tick, align = 'center') {
+  const k = size / 24, fs = Math.round(size * 0.74), gap = size * 0.3;
+  x.save(); try { x.letterSpacing = '0px'; } catch (e) {}
+  x.font = `700 ${fs}px "Space Grotesk", Arial, sans-serif`; const ww = x.measureText('ProofPoint').width;
+  x.font = `700 ${Math.round(fs * 0.36)}px "Space Grotesk", Arial, sans-serif`; const tw = x.measureText('™').width;
+  const total = size + gap + ww + tw * 0.9, left = align === 'center' ? ax - total / 2 : ax;
+  x.translate(left, cy - size / 2); x.scale(k, k);
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  x.strokeStyle = ink; x.lineWidth = 1.75; x.beginPath(); x.roundRect(3, 3, 18, 18, 5); x.stroke();
+  x.strokeStyle = tick; x.lineWidth = 2.25; x.beginPath(); x.moveTo(7.5, 12.5); x.lineTo(10.5, 15.5); x.lineTo(16.5, 8.5); x.stroke();
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  x.fillStyle = ink; x.textAlign = 'left'; x.textBaseline = 'middle';
+  x.font = `700 ${fs}px "Space Grotesk", Arial, sans-serif`; x.fillText('ProofPoint', left + size + gap, cy + fs * 0.04);
+  x.font = `700 ${Math.round(fs * 0.36)}px "Space Grotesk", Arial, sans-serif`; x.fillText('™', left + size + gap + ww + 1, cy - fs * 0.3);
+  x.restore();
+}
+const LOGO_SVG_LIGHT = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" stroke="#121212" stroke-width="1.75"/><path d="M7.5 12.5l3 3 6-7" stroke="#187A00" stroke-width="2.25"/></g></svg>';
+
 // A minted coin: engraved metal rim, bevel, black enamel field, laurel wreath, crest.
 function drawCoin(x, cx, cy, R, b, opts = {}) {
   const vibes = b.id === 'vibes', mini = !!opts.mini;
@@ -317,7 +336,7 @@ function drawCoin(x, cx, cy, R, b, opts = {}) {
 
 async function drawBadge(r, size = 'square') {
   try { await document.fonts.ready; } catch (e) {}
-  try { await Promise.all(['600 40px Cinzel', '700 40px Cinzel', '600 40px "Cormorant Garamond"', 'italic 600 40px "Cormorant Garamond"'].map(f => document.fonts.load(f))); } catch (e) {}
+  try { await Promise.all(['700 40px "Space Grotesk"', '600 40px Cinzel', '700 40px Cinzel', '600 40px "Cormorant Garamond"', 'italic 600 40px "Cormorant Garamond"'].map(f => document.fonts.load(f))); } catch (e) {}
   const b = badgeFor(r), state = badgeState(r), W = 1080, H = size === 'story' ? 1920 : 1080, story = size === 'story';
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   const neon = '#39FF14', ink = '#F4F1E8', mute = '#A8A59B', vibes = b.id === 'vibes', accent = vibes ? b.glow : b.metal[2];
@@ -335,7 +354,7 @@ async function drawBadge(r, size = 'square') {
   // masthead
   x.textAlign = 'center';
   const top = story ? 230 : 128;
-  x.fillStyle = ink; set('700 30px Cinzel, Georgia, serif', '12px'); x.fillText('PROOFPOINT', W / 2 + 6, top);
+  drawLogo(x, W / 2, top - 12, 46, ink, neon); x.textAlign = 'center'; x.textBaseline = 'alphabetic';
   x.strokeStyle = accent; x.globalAlpha = 0.6; x.lineWidth = 1; x.beginPath(); x.moveTo(W / 2 - 90, top + 22); x.lineTo(W / 2 - 12, top + 22); x.moveTo(W / 2 + 12, top + 22); x.lineTo(W / 2 + 90, top + 22); x.stroke(); x.globalAlpha = 1;
   x.fillStyle = neon; x.beginPath(); x.arc(W / 2, top + 22, 4, 0, Math.PI * 2); x.fill();
   x.fillStyle = mute; set('600 15px Cinzel, Georgia, serif', '7px'); x.fillText('EVIDENCE BADGE', W / 2 + 3, top + 52);
@@ -436,7 +455,7 @@ async function saveBadge(r, size) {
   if (downloads) { await downloads.save({ filename: name, data: blob }); return name; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return name;
 }
-window.__ppBadges = { drawBadge, badgeCaption, SOCIAL, render: r => renderResult(r) };   // test hook
+window.__ppBadges = { drawBadge, badgeCaption, SOCIAL, render: r => renderResult(r), report: r => reportHTML(r) };   // test hook
 function wireBadge(box, r) {
   const card = box.querySelector('.badge-card'); if (!card) return;
   paintLegend(card);
@@ -729,11 +748,11 @@ function reportHTML(r) {
   const now = new Date(), stamp = now.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
   const vc = { 'Supported': '#187a00', 'Partly supported': '#a15c00', 'Not supported': '#c42626' }[r.verdict] || '#121212';
   const row = (k, v) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`;
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ProofPoint report: ${esc(r.claim_text)}</title>
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ProofPoint report: ${esc(r.claim_text)}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&display=swap">
 <style>
 @page{size:A4;margin:16mm}body{font:12pt/1.5 "Segoe UI",Arial,sans-serif;color:#121212;margin:0 auto;max-width:800px;padding:24px}
 h1{font-size:22pt;margin:0 0 4px}h2{font-size:14pt;margin:22px 0 8px;border-bottom:2px solid #187a00;padding-bottom:4px}
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.brand{font-weight:800;font-size:16pt}.brand span{color:#187a00}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.brand{display:flex;align-items:center;gap:8px;font:700 17pt 'Space Grotesk',Arial,sans-serif;letter-spacing:-.3px}.brand sup{font-size:7pt;margin-left:1px}
 .muted{color:#4a4a45}.verdict{display:inline-block;padding:4px 12px;border:2px solid ${vc};color:${vc};border-radius:999px;font-weight:700}
 .big{display:flex;gap:12px;margin:12px 0}.big div{flex:1;border:1px solid #ccc;border-radius:8px;padding:10px}.big b{display:block;font-size:20pt}
 table{width:100%;border-collapse:collapse;font-size:10.5pt}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #ddd;vertical-align:top}th{background:#f0f0e9}
@@ -742,7 +761,7 @@ ol li{margin-bottom:6px}.foot{margin-top:28px;font-size:9.5pt;color:#4a4a45;bord
 .btn{position:fixed;bottom:16px;right:16px;padding:10px 16px;background:#187a00;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer}@media print{.btn{display:none}}
 </style></head><body>
 <button class="btn" onclick="window.print()">Print / save as PDF</button>
-<div class="top"><div><div class="brand">Proof<span>Point</span>™</div><div class="muted">Evidence report for a renewable energy claim</div></div><div class="muted" style="text-align:right">Generated ${esc(stamp)}${r.id ? '<br>Check #' + esc(r.id) : ''}${r.demo ? '<br><b>Demo data</b>' : ''}</div></div>
+<div class="top"><div><div class="brand">${LOGO_SVG_LIGHT}<span class="wm">ProofPoint<sup>™</sup></span></div><div class="muted">Evidence report for a renewable energy claim</div></div><div class="muted" style="text-align:right">Generated ${esc(stamp)}${r.id ? '<br>Check #' + esc(r.id) : ''}${r.demo ? '<br><b>Demo data</b>' : ''}</div></div>
 <h1>“${esc(r.claim_text)}”</h1>
 <p><span class="verdict">${esc(r.verdict)}</span> &nbsp; Evidence score <b>${fmt(r.score_pct, 1)}%</b></p>
 ${asObj(r.claim_attachments || []).length ? `<p class="muted">Claim source file(s), kept with the check in ProofPoint: ${asObj(r.claim_attachments).map(a => esc(a.name)).join(', ')}</p>` : ''}
@@ -1168,7 +1187,7 @@ async function shareCard(r) {
   x.fillStyle = neon; x.textAlign = 'center'; x.font = '700 92px "Space Grotesk", Arial'; x.fillText(fmt(pct, 1), 240, 335);
   x.font = '700 36px "Space Grotesk", Arial'; x.fillText('%', 360, 335); x.fillStyle = mute; x.font = '600 18px Inter, Arial'; x.fillText('EVIDENCE SCORE', 250, 380);
   // text
-  x.textAlign = 'left'; x.fillStyle = ink; x.font = '700 30px "Space Grotesk", Arial'; x.fillText('ProofPoint™', 480, 110);
+  drawLogo(x, 480, 100, 44, ink, neon, 'left'); x.textAlign = 'left'; x.textBaseline = 'alphabetic';
   x.fillStyle = vc; x.font = '700 54px "Space Grotesk", Arial'; x.fillText(r.verdict, 480, 200);
   x.fillStyle = ink; x.font = '400 26px Inter, Arial';
   const claim = '“' + String(r.claim_text) + '”'; const words = claim.split(' '); let line = '', y = 258;
