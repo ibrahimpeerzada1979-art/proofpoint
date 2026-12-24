@@ -63,7 +63,7 @@ On the sample data the headline claim scores **95.8% (Partly supported)**: 1,150
 
 ## Badges
 
-A check earns a badge once a human approves it: **Platinum** (100%, Receipts Royalty), **Gold** (95–99%, Gold-Standard Green), **Silver** (85–94%, Mostly Receipts), **Bronze** (70–84%, Green, with Footnotes) or **Certified by Vibes™** (under 70%, better luck next check). Badges download as square or story-size PNGs and post to LinkedIn, X, Facebook, WhatsApp, Telegram, Reddit, Threads, Bluesky and email (Instagram and TikTok via download and copied caption).
+A check earns a badge once a human approves it (demo results get a watermarked "DEMO · SAMPLE DATA" badge for demo day): **Platinum** (100%, Receipts Royalty), **Gold** (95–99%, Gold-Standard Green), **Silver** (85–94%, Mostly Receipts), **Bronze** (70–84%, Green, with Footnotes) or **Certified by Vibes™** (under 70%, better luck next check). Badges download as square or story-size PNGs and post to LinkedIn, X, Facebook, WhatsApp, Telegram, Reddit, Threads, Bluesky and email (Instagram and TikTok via download and copied caption).
 
 ## Governance controls
 

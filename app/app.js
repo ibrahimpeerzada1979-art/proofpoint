@@ -222,8 +222,10 @@ const BADGES = [
 ];
 const badgeFor = r => BADGES.find(b => Number(r.score_pct) >= b.min);
 const badgeState = r => r.review_status === 'approved' ? 'approved' : (r.id ? 'pending' : 'demo');
-function badgeCaption(r) { const b = badgeFor(r); return `${b.caption(fmt(r.score_pct, 1))}\n\nChecked with ProofPoint, the evidence engine for green claims by Team I4: ${REPO_URL}\n${TAGS}`; }
-const shortCaption = r => { const b = badgeFor(r); return `${b.emoji} ProofPoint ${b.tier === 'Not yet' ? '“Certified by Vibes™”' : b.tier.toUpperCase() + ': “' + b.name + '”'} · ${fmt(r.score_pct, 1)}% verified, human-approved.`; };
+const demoPrefix = r => badgeState(r) === 'demo' ? 'Demo of ProofPoint (sample data, not a real verdict): ' : '';
+const capText = r => { const t = badgeFor(r).caption(fmt(r.score_pct, 1)); return badgeState(r) === 'demo' ? t.replace(/ and approved by a human reviewer| and signed off by a human| and human-approved/g, '').replace('real evidence', 'sample evidence') : t; };
+function badgeCaption(r) { const b = badgeFor(r); return `${demoPrefix(r)}${capText(r)}\n\nChecked with ProofPoint, the evidence engine for green claims by Team I4: ${REPO_URL}\n${TAGS}`; }
+const shortCaption = r => { const b = badgeFor(r); return `${demoPrefix(r)}${b.emoji} ProofPoint ${b.tier === 'Not yet' ? '“Certified by Vibes™”' : b.tier.toUpperCase() + ': “' + b.name + '”'} · ${fmt(r.score_pct, 1)}% verified${badgeState(r) === 'demo' ? '' : ', human-approved'}.`; };
 
 function wrapLines(x, text, maxW) {
   const out = []; let line = '';
@@ -299,13 +301,18 @@ async function drawBadge(r, size = 'square') {
   x.fillStyle = '#050505'; x.textAlign = 'left'; x.font = '700 28px "Space Grotesk", Arial'; x.fillText('TEAM I4', 44, H - 38);
   x.font = '400 26px "Permanent Marker", "Space Grotesk", Arial'; x.fillText('An eye for evidence. A nose for nonsense.', 190, H - 38);
   x.textAlign = 'right'; x.font = '600 22px Inter, Arial';
-  x.fillText(r.id ? `Check #${r.id} · ${state === 'approved' ? 'Human-approved ✓' : 'Pending review'}` : 'Demo', W - 44, H - 38);
+  x.fillText(r.id ? `Check #${r.id} · ${state === 'approved' ? 'Human-approved ✓' : 'Pending review'}` : 'Demo · sample data', W - 44, H - 38);
   // locks
-  if (state !== 'approved') {
+  if (state === 'pending') {
     x.save(); x.translate(W / 2, cy + 40); x.rotate(-0.42);
     x.fillStyle = 'rgba(255,176,32,.92)'; x.fillRect(-W, -46, W * 2, 92);
     x.fillStyle = '#050505'; x.textAlign = 'center'; x.font = '700 40px "Space Grotesk", Arial';
-    x.fillText(state === 'demo' ? 'DEMO PREVIEW · NOT FOR POSTING' : 'PENDING HUMAN REVIEW', 0, 14);
+    x.fillText('PENDING HUMAN REVIEW', 0, 14);
+    x.restore();
+  } else if (state === 'demo') {
+    x.save(); x.translate(W - 150, 150); x.rotate(Math.PI / 4);
+    x.fillStyle = '#FFB020'; x.fillRect(-260, -30, 520, 60);
+    x.fillStyle = '#050505'; x.textAlign = 'center'; x.font = '700 26px "Space Grotesk", Arial'; x.fillText('DEMO · SAMPLE DATA', 0, 9);
     x.restore();
   }
   return new Promise(res => c.toBlob(res, 'image/png'));
@@ -326,10 +333,10 @@ const SOCIAL = [
 ];
 
 function badgeCard(r) {
-  const b = badgeFor(r), state = badgeState(r), open = state === 'approved';
-  const note = open ? 'Approved by a human reviewer, so this badge is yours to post.'
+  const b = badgeFor(r), state = badgeState(r), open = state !== 'pending';
+  const note = state === 'approved' ? 'Approved by a human reviewer, so this badge is yours to post.'
     : state === 'pending' ? 'Badges unlock once a named reviewer approves this check. AI explains, maths decides, a human signs.'
-    : 'Demo preview. Run a live check and have it approved to earn a badge you can post.';
+    : 'Demo badge from sample data, watermarked so nobody mistakes it for a real verdict. Share away for the demo; live checks still need a human sign-off.';
   return `<section class="pp-card badge-card" aria-labelledby="bdH">
     <div class="sec-head" style="margin:0"><span class="pp-badge-icon">${I('trophy', { size: 22 })}</span><h2 class="h2" id="bdH" style="margin:0">${L('Your ProofPoint badge')}</h2>
       <span class="badge-chip badge-chip--${b.id}">${esc(L(b.id === 'vibes' ? 'Certified by Vibes™' : b.tier))}</span></div>
@@ -338,7 +345,7 @@ function badgeCard(r) {
       <div class="badge-side">
         <div class="badge-name">${esc(b.name)}</div>
         <p class="body" style="margin:0">${esc(b.line)}</p>
-        <p class="caption ${open ? 'pp-muted' : 'badge-locked'}" style="margin:0">${I(open ? 'supported' : 'lock', { size: 14 })} ${L(note)}</p>
+        <p class="caption ${state === 'approved' ? 'pp-muted' : 'badge-locked'}" style="margin:0">${I(state === 'approved' ? 'supported' : state === 'demo' ? 'flask' : 'lock', { size: 14 })} ${L(note)}</p>
         <div class="badge-share" role="group" aria-label="${esc(L('Post your badge'))}">
           ${SOCIAL.map(p => `<button type="button" class="badge-net" data-net="${p.id}" ${open ? '' : 'disabled'} title="${esc(p.app ? L('Saves the image and copies the caption for') + ' ' + p.name : L('Post on') + ' ' + p.name)}"><span class="badge-dot" style="background:${p.color}"></span>${esc(p.name)}</button>`).join('')}
         </div>
@@ -363,7 +370,7 @@ async function saveBadge(r, size) {
 window.__ppBadges = { drawBadge, badgeCaption, SOCIAL, render: r => renderResult(r) };   // test hook
 function wireBadge(box, r) {
   const card = box.querySelector('.badge-card'); if (!card) return;
-  const open = badgeState(r) === 'approved';
+  const open = badgeState(r) !== 'pending';
   drawBadge(r, 'square').then(blob => { const img = card.querySelector('[data-badge-img]'); img.src = URL.createObjectURL(blob); img.onload = () => { const sk = card.querySelector('[data-badge-skel]'); if (sk) sk.remove(); }; });
   if (!open) return;
   card.querySelectorAll('[data-net]').forEach(btn => btn.onclick = async () => {
