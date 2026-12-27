@@ -151,7 +151,8 @@ section[data-view][hidden]{display:none}
       <div class="pp-field"><label data-k="l4" class="pp-label" for="site"><span data-pp-icon="pin" data-size="16"></span>Site</label>
         <input class="pp-input" id="site"></div>
       <div class="pp-field"><label data-k="l5" class="pp-label" for="claimant"><span data-pp-icon="building" data-size="16"></span>Claimant (organisation)</label>
-        <input class="pp-input" id="claimant"></div>
+        <input class="pp-input" id="claimant" aria-describedby="claimant-h">
+        <div class="pp-hint" id="claimant-h" hidden></div></div>
       <div class="pp-field pp-span2"><label data-k="l6" class="pp-label" for="country"><span data-pp-icon="globe" data-size="16"></span>Country</label>
         <input class="pp-input" id="country"></div>
       <div class="pp-field pp-span2"><label class="pp-label" for="email_to"><span data-pp-icon="mail" data-size="16"></span><span data-k="em1">Email the report to</span> <span class="caption pp-muted" data-k="em2">(optional)</span></label>
@@ -159,6 +160,7 @@ section[data-view][hidden]{display:none}
         <div class="caption pp-muted" id="email_to-x" data-k="em3">Separate several addresses with commas. The report goes out only after a reviewer approves the check, and the reviewer gets a copy.</div>
         <div class="pp-hint" id="email_to-h" hidden></div></div>
     </div>
+    <div class="claim-warn" id="claimWarn" role="alert" hidden></div>
     <div class="row" style="margin-top:28px">
       <button data-k="submit" class="pp-btn pp-btn--primary pp-btn--lg" type="submit"><span data-pp-icon="flask" data-size="20"></span>Check the receipts <span data-pp-icon="arrow-right"></span></button>
       <span data-k="subcap" class="caption pp-muted" style="display:inline-flex;gap:6px;align-items:center"><span data-pp-icon="lock" data-size="14"></span>Checked against evidence, not vibes. Takes up to 30 seconds. Kettle optional.</span>

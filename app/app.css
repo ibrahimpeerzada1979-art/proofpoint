@@ -383,3 +383,12 @@ button.cite:hover,button.cite:focus-visible{background:var(--neon);color:#000;ou
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 html[data-pp-theme="light"] .sweep-flag--vague{color:#8A5600}html[data-pp-theme="light"] .sweep-flag--absolute{color:#B3261E}
 html[data-pp-theme="light"] .sweep-flag--no_figures{color:#6B3FB0}html[data-pp-theme="light"] .sweep-flag--future_pledge{color:#1B5E8C}
+
+/* fill from file */
+@keyframes ppFilled{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--neon) 55%,transparent)}100%{box-shadow:0 0 0 6px transparent}}
+.pp-field--filled .pp-input{border-color:var(--neon);animation:ppFilled 1.2s ease-out 2}
+.pp-field--missing .pp-input{border-color:#FFB020}
+.claim-warn{margin-top:24px;padding:14px 16px;border-radius:12px;border:1px solid #FFB020;background:color-mix(in srgb,#FFB020 10%,transparent);display:grid;gap:12px}
+.claim-warn-msg{display:flex;gap:10px;align-items:flex-start;color:inherit}
+.claim-warn-msg svg{color:#FFB020;flex:none;margin-top:2px}
+@media (prefers-reduced-motion:reduce){.pp-field--filled .pp-input{animation:none}}

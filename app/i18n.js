@@ -345,6 +345,8 @@ window.PP_AR.phr = {
   "Safety; Algorithmic bias (fairness)": "السلامة؛ التحيّز الخوارزمي (الإنصاف)",
   'page': 'صفحة', 'pages': 'صفحات', 'kept for audit': 'محفوظ للتدقيق', 'Remove': 'إزالة', 'Claim source': 'مصدر الادعاء',
   'no MWh stated': 'لم تُذكر كمية MWh', 'found word for word': 'وُجد حرفيًا',
+  'Still reading your file. The form fills in by itself in a moment, then press Check the receipts.': 'ما زلنا نقرأ ملفك. سيُملأ النموذج تلقائيًا بعد لحظات، ثم اضغط «افحص الإيصالات».',
+  'Who makes this claim? Enter the organisation, as named in the document.': 'من صاحب هذا الادعاء؟ أدخل اسم الجهة كما ورد في المستند.',
   'Reading your file…': 'نقرأ ملفك…', 'Filing a copy for the audit trail…': 'نحفظ نسخة لسجل التدقيق…', 'Claude is reading it for energy claims…': 'يبحث Claude فيه عن ادعاءات الطاقة…',
   'Reading attachments needs Claude, so open this page in claude.ai. You can still type the claim.': 'قراءة المرفقات تحتاج إلى Claude، لذا افتح هذه الصفحة في claude.ai. ويمكنك كتابة الادعاء يدويًا.',
   'No renewable energy claim found in this file. Try another page or type the claim.': 'لم يُعثر على ادعاء طاقة متجددة في هذا الملف. جرّب ملفًا آخر أو اكتب الادعاء.',

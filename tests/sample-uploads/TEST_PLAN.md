@@ -10,6 +10,9 @@ Twenty-four sample files, one per scenario, built to look like the real thing:
 
 The files meant to score come from **ProofPoint**, because the sample certificates are registered to it. Files that can't score anyway (09, 14, 15) come from invented UAE companies. So does file 18, which tests double counting on purpose. A web search found none of the invented names as an existing company. Every file says in small print that it is a fictional sample for testing. None names or imitates a real auditor, registry operator or social media platform. Regenerate them with `python3 scripts/gen_test_uploads.py`.
 
+
+> **The form fills itself.** Attach a file and wait a few seconds: Claude reads it and fills the claim, MWh, year, site and claimant. If a file has more than one claim, or you attach several files, pick the claim from the list. Anything the file doesn't state is left blank and outlined in amber for you to fill. If the Claimant doesn't match the company in the files, the app warns you before scoring and offers a one-click switch.
+
 ## How to run a test
 
 1. Open ProofPoint in claude.ai. Reading attachments needs Claude, so it doesn't work in a plain browser.
