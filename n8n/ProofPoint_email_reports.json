@@ -62,7 +62,7 @@
     {
       "parameters": {
         "method": "PATCH",
-        "url": "={{ $env.SUPABASE_URL || 'https://liblnfylggcylmvnjsxa.supabase.co' }}/rest/v1/claim_checks?id=eq.{{ $json.id }}&email_status=eq.queued",
+        "url": "=https://liblnfylggcylmvnjsxa.supabase.co/rest/v1/claim_checks?id=eq.{{ $json.id }}&email_status=eq.queued",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "supabaseApi",
         "sendHeaders": true,
@@ -179,7 +179,7 @@
     {
       "parameters": {
         "method": "PATCH",
-        "url": "={{ $env.SUPABASE_URL || 'https://liblnfylggcylmvnjsxa.supabase.co' }}/rest/v1/claim_checks?id=eq.{{ $('Build email + report').item.json.id }}",
+        "url": "=https://liblnfylggcylmvnjsxa.supabase.co/rest/v1/claim_checks?id=eq.{{ $('Build email + report').item.json.id }}",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "supabaseApi",
         "sendHeaders": true,
@@ -215,7 +215,7 @@
     {
       "parameters": {
         "method": "PATCH",
-        "url": "={{ $env.SUPABASE_URL || 'https://liblnfylggcylmvnjsxa.supabase.co' }}/rest/v1/claim_checks?id=eq.{{ $('Build email + report').item.json.id }}",
+        "url": "=https://liblnfylggcylmvnjsxa.supabase.co/rest/v1/claim_checks?id=eq.{{ $('Build email + report').item.json.id }}",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "supabaseApi",
         "sendHeaders": true,
@@ -251,7 +251,7 @@
     {
       "parameters": {
         "method": "PATCH",
-        "url": "={{ $env.SUPABASE_URL || 'https://liblnfylggcylmvnjsxa.supabase.co' }}/rest/v1/claim_checks?id=eq.{{ $json.id }}",
+        "url": "=https://liblnfylggcylmvnjsxa.supabase.co/rest/v1/claim_checks?id=eq.{{ $json.id }}",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "supabaseApi",
         "sendHeaders": true,

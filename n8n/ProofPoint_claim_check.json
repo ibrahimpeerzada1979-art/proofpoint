@@ -281,7 +281,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.SUPABASE_URL || 'https://liblnfylggcylmvnjsxa.supabase.co' }}/rest/v1/rpc/search_evidence",
+        "url": "=https://liblnfylggcylmvnjsxa.supabase.co/rest/v1/rpc/search_evidence",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "supabaseApi",
         "sendBody": true,
