@@ -180,7 +180,7 @@ html.pp-easy .mono-bubble { font-size: 18px; max-width: 340px; }
 .site-foot { padding: var(--space-4) var(--space-4) var(--space-6); }
 .site-foot-in { gap: var(--space-4); }
 .i4 { gap: 10px; }
-.i4 svg { width: 56px; height: 56px; }
+.i4 svg { width: 56px; height: 56px; margin-right: 14px; }
 .i4-name { font-size: 16px; }
 .i4-tag { font-size: 13.5px; margin-top: 3px; }
 .legal { font-size: 11.5px; gap: 2px; }
@@ -296,7 +296,14 @@ button.cite:hover,button.cite:focus-visible{background:var(--neon);color:#000;ou
 .i4 .i4-pupil{animation:i4Look 10s ease-in-out infinite}
 @keyframes i4Blink{0%,44%,48%,90%,100%{transform:scaleY(1)}46%{transform:scaleY(.08)}92%{transform:scaleY(.08)}94%{transform:scaleY(1)}96%{transform:scaleY(.08)}98%{transform:scaleY(1)}}
 @keyframes i4Look{0%,30%,100%{transform:translateX(0)}36%,52%{transform:translateX(3px)}58%,74%{transform:translateX(-3px)}80%{transform:translateX(0)}}
-@media (prefers-reduced-motion: reduce){.i4 .i4-eye,.i4 .i4-pupil{animation:none}}
+/* ...and the Pinocchio nose grows, step by step, at every whiff of nonsense, then snaps back */
+.i4 svg{overflow:visible}
+
+.i4 .i4-nose-stick{transform-box:fill-box;transform-origin:left center;animation:i4Nose 8s ease-in-out infinite}
+.i4 .i4-nose-tip{animation:i4NoseTip 8s ease-in-out infinite}
+@keyframes i4Nose{0%,54%{transform:scaleX(1)}58%,63%{transform:scaleX(1.6)}67%,72%{transform:scaleX(2.2)}76%,88%{transform:scaleX(2.8)}93%,100%{transform:scaleX(1)}}
+@keyframes i4NoseTip{0%,54%{transform:translateX(0)}58%,63%{transform:translateX(8.4px)}67%,72%{transform:translateX(16.8px)}76%,88%{transform:translateX(25.2px)}93%,100%{transform:translateX(0)}}
+@media (prefers-reduced-motion: reduce){.i4 .i4-eye,.i4 .i4-pupil,.i4 .i4-nose-stick,.i4 .i4-nose-tip{animation:none}}
 
 /* ---------- governance page ---------- */
 .gov-hero{display:grid;gap:14px}
