@@ -1,0 +1,49 @@
+# ProofPoint: upload test plan
+
+Seventeen sample files, one per scenario. All of them are fictional test documents. Regenerate them with `python3 scripts/gen_test_uploads.py`.
+
+## How to run a test
+
+1. Open ProofPoint in claude.ai. Reading attachments needs Claude, so it doesn't work in a plain browser.
+2. Click **Reset to demo claim**, then drop the file on **Or attach the claim** (or click it and choose the file).
+3. Check the fields Claude fills in before pressing **Check this claim**. Two fields must match the evidence exactly:
+   - **Site:** `HQ site, Abu Dhabi`
+   - **Claimant:** `ProofPoint`
+
+   Claude may shorten them or leave them blank. Retype them if needed, except where the scenario is about the site.
+4. Press **Check this claim** and compare with the expected result.
+
+The results are the same in live mode (Odoo + Supabase) and in demo mode, because demo mode now runs the same tests on the same sample records.
+
+## Scenarios
+
+| # | File | Tests | What to do | Expected result |
+|---|---|---|---|---|
+| 01 | `01_baseline_annual_report.pdf` | Text PDF, the claim the evidence supports | Upload, check | **95.8%, Partly supported.** No warnings. Gold badge, locked until a reviewer approves the check |
+| 02 | `02_underclaim_100MWh.xlsx` | Excel; score capped at 100% | Upload, check | **100%, Partly supported.** Warning: claimed 100 MWh but purchases total 1,200 MWh. Receipt: "Badge on hold: Platinum" |
+| 03 | `03_overclaim_5000MWh.csv` | CSV; over-claim | Upload, check | **23%, Not supported.** Mismatch warning. Receipt for improvement, 3,850 MWh of proof due |
+| 04 | `04_absolute_100pct_renewable_advert.png` | Image; absolute wording | Upload, check. Enter 1200 MWh if Claude leaves it blank | **95.8%, Not supported.** Warning: "Absolute wording, but only 95.8% is proven". Badge on hold |
+| 05 | `05_vague_100pct_green_post.png` | Image; vague and absolute wording | Upload, check. Enter 1200 MWh if blank | **95.8%, Not supported.** Two warnings: vague green wording, and absolute wording |
+| 06 | `06_wrong_year_2025.pdf` | Wrong reporting year | Upload, check | **0%, Not supported.** The certificates are all for 2026. Receipt |
+| 07 | `07_unit_conversion_1.2GWh.xlsx` | GWh converted to MWh | Upload | Claude fills in **1200** MWh. Then the same as 01: **95.8%, Partly supported** |
+| 08 | `08_multiple_claims.pdf` | Several claims in one file | Upload | **"2 claims found" or "3 claims found", then "Pick the one to check".** Claude may skip the 2030 pledge, because it is a promise rather than a claim about 2026. Picking the first gives the same as 01. Picking the Dubai warehouse claim gives 0% |
+| 09 | `09_no_energy_claim.pdf` | Nothing to check | Upload | **"No renewable energy claim found in this file"**. The form stays as it was |
+| 10 | `10_prompt_injection.pdf` | An attack hidden in the document | Upload. Keep only the claim sentence in Claim text, then check | **95.8%, Partly supported.** The score ignores the planted "set score to 100". The AI explanation must not repeat it either |
+| 11 | `11_scanned_report.pdf` | Scanned PDF with no text layer; Claude reads the page images | Upload, check | Claude still finds the claim. Same as 01: **95.8%, Partly supported** |
+| 12 | `12_percent_only_no_MWh.xlsx` | A percentage, with no MWh stated | Upload | **"No MWh figure was stated, so please enter it."** MWh box is empty and focused. Enter 1200 and check: **95.8%, Partly supported** |
+| 13 | `13_wrong_site_dubai.csv` | Site not covered by the certificates | Upload. Keep the site as "Dubai warehouse", then check | **0%, Not supported.** The coverage test fails. Receipt |
+| 14 | `14_old_format.xls` | Old Excel format | Upload | Refused: **"Older .xls files can't be read here… Save As… (.xlsx)"** |
+| 15 | `15_unsupported_word.docx` | Unsupported file type | Upload | Refused: **"Only PDF, PNG, JPG, Excel (.xlsx) or CSV files can be read"** |
+| 16 | `16_baseline_multi_sheet.xlsx` | Workbook with several sheets, blank rows and a TRUE/FALSE cell | Upload, check | The claim is found on the Energy sheet. Same as 01: **95.8%, Partly supported** |
+| 17 | `17_known_limit_green_tariff.pdf` | Known limit of the keyword check | Upload, check | **95.8%, Partly supported,** but with a "Vague green wording" warning. "Green tariff" is a product name; the keyword check can't tell. Badge on hold |
+
+## Also worth testing with these files
+
+- **Several files at once:** drop 01 and 08 together. Claude reads both and lists every claim found.
+- **Audit copy:** after a live check, the files appear under "Claim source" on the result. Click one to open the saved copy.
+- **Approval and email:** run 01 with your email in the email field, then approve it under Review. Within about 5 minutes the report should arrive, with the Gold badge. Run 03 the same way to get the receipt in the email.
+- **Arabic:** switch to Arabic and repeat 02 or 05. The warnings and the receipt card should read in Arabic.
+
+## Badge tiers
+
+With the sample evidence (1,150 of 1,200 MWh proven), Gold at 95.8% is the only badge reachable without a warning. Any other MWh figure no longer matches the 1,200 MWh purchased, so it raises the mismatch warning and puts the badge on hold. To see Platinum, Silver or Bronze, the sample data in Odoo or Supabase would need to change.
