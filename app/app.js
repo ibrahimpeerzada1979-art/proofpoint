@@ -951,7 +951,7 @@ async function check(claim, forceDemo) {
   lastClaim = claim; go('checking'); startProgress();
   if (!live || forceDemo) {
     for (let i = 0; i <= 5; i++) { step(i); await new Promise(r => setTimeout(r, PP.reducedMotion() ? 0 : 450)); }
-    stopProgress(); current = demoResult(claim); current.claim_attachments = current_attachments.slice(); current.email_to = parseEmails($('email_to').value); current.email_status = current.email_to.length ? 'waiting_for_approval' : 'not_requested'; renderResult(current); go('result'); growForest(current.verdict); return;
+    stopProgress(); current = demoResult(claim); current.claim_attachments = current_attachments.slice(); current.email_to = parseEmails($('email_to').value); current.email_status = current.email_to.length ? 'waiting_for_approval' : 'not_requested'; renderResult(current); go('result'); growForest(current.verdict); clearForm(); return;
   }
   try {
     step(0);
@@ -971,6 +971,7 @@ async function check(claim, forceDemo) {
     let saved = null; try { saved = await save(r); } catch (e) { PP.toast("Checked, but couldn't save to the review queue.", { tone: 'error' }); }
     if (saved) { r.id = saved.id; r.review_status = saved.review_status; }
     step(5); stopProgress(); current = r; renderResult(r); go('result'); growForest(r.verdict);
+    clearForm();
   } catch (e) {
     stopProgress(); $('checkCard').hidden = true; $('errCard').hidden = false;
     $('errDet').textContent = (e && (e.code ? e.code + ': ' : '') + (e.message || String(e))) || 'Unknown error';
@@ -979,6 +980,16 @@ async function check(claim, forceDemo) {
 
 // ---------- form ----------
 function setForm(v) { FIELDS.forEach(f => $(f).value = v[f]); }
+// After every claim report: a clean form, so the next check can't reuse the last claim's company, site or files by accident.
+function clearForm() {
+  FIELDS.forEach(f => { $(f).value = f === 'country' ? DEMO_CLAIM.country : ''; });
+  $('email_to').value = '';
+  ['claim_text', 'claimed_mwh', 'reporting_year', 'claimant', 'email_to'].forEach(f => { const h = $(f + '-h'); if (h) { h.hidden = true; h.innerHTML = ''; } $(f).removeAttribute('aria-invalid'); const fld = $(f).closest('.pp-field'); if (fld) fld.classList.remove('pp-field--error'); });
+  document.querySelectorAll('.pp-field--filled,.pp-field--missing').forEach(x => x.classList.remove('pp-field--filled', 'pp-field--missing'));
+  ATT.length = 0; fileClaims = []; current_attachments = []; renderAtt(); $('attachPick').hidden = true; $('attachPick').innerHTML = ''; attStatus('');
+  hideClaimWarn(); warnOk = false; sweepPick = null; egg = false;
+  try { meter(''); } catch (e) {}
+}
 function readForm() {
   const v = Object.fromEntries(FIELDS.map(f => [f, $(f).value.trim()]));
   return { ...v, claimed_mwh: Number(v.claimed_mwh.replace(/,/g, '')), reporting_year: Number(v.reporting_year) };
