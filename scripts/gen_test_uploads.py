@@ -41,10 +41,11 @@ for n, f in [('Sans', 'LiberationSans-Regular.ttf'), ('Sans-B', 'LiberationSans-
 TEAL, LEAF, SAND, INK, GREY, LINE = '#0B3B3C', '#2E9E6A', '#F3EFE6', '#1B1B1B', '#6B6B6B', '#D9D4C7'
 C = colors.HexColor
 
-# One invented company per document, each with its own brand colours. A web search found none of these
-# names as an existing company. The sample evidence is held under "ProofPoint", so the test plan tells
-# testers to set Claimant to ProofPoint before checking.
+# The documents meant to score come from ProofPoint, because the sample certificates are registered to it.
+# Documents that cannot score anyway (no claim, refused file types) and the double-counting test (18) come
+# from invented companies, each with its own brand colours. A web search found none of these as an existing company.
 COMPANIES = {
+    'PP': ('ProofPoint', '#0B3B3C', '#2E9E6A'), '18': ('Marawah Pearl Trading', '#3B2F4A', '#B98EA7'),
     '01': ('Qasr Al Sahel Holdings', '#0B3B3C', '#2E9E6A'), '02': ('Dhow Harbour Facilities Management', '#1D3557', '#E07A3F'),
     '03': ('Saffron Dune Logistics', '#5A2E0E', '#D98E04'), '04': ('Mirfa Crescent Properties', '#12355B', '#3FA7D6'),
     '05': ('Liwa Palm Offices', '#24452F', '#7BB661'), '06': ('Corniche Atlas Group', '#2B2D42', '#C8553D'),
@@ -92,7 +93,12 @@ ST = make_styles()
 def draw_logo(c, x, y, s, bg, fg):
     """The company's monogram: initials in a rounded square, lower-left at x, y."""
     c.saveState(); c.setFillColor(C(bg)); c.roundRect(x, y, s, s, s * .22, stroke=0, fill=1)
-    c.setFillColor(C(fg)); c.setFont('Serif-B', s * .48); c.drawCentredString(x + s / 2, y + s * .32, INITIALS); c.restoreState()
+    if ORG == 'ProofPoint':   # ProofPoint's own mark: a tick
+        c.setStrokeColor(C(fg)); c.setLineWidth(s * .1); c.setLineCap(1); c.setLineJoin(1)
+        p = c.beginPath(); p.moveTo(x + s * .28, y + s * .50); p.lineTo(x + s * .43, y + s * .35); p.lineTo(x + s * .72, y + s * .66); c.drawPath(p, stroke=1, fill=0)
+    else:
+        c.setFillColor(C(fg)); c.setFont('Serif-B', s * .48); c.drawCentredString(x + s / 2, y + s * .32, INITIALS)
+    c.restoreState()
 
 
 class Report:
@@ -220,20 +226,25 @@ def energy_report(name, year, claim, extra_canvas=None):
 
 # 01 Baseline (the claim the evidence supports for 1,150 of 1,200 MWh)
 CLAIM_01 = f'In 2026 the {SITE} used 1,200 MWh of renewable electricity, purchased under our solar power purchase agreement.'
-set_org('01')
+set_org('PP')
 energy_report('01_baseline_annual_report.pdf', 2026, CLAIM_01)
 
+# 18 Double counting: the baseline claim, but made by another company. The certificates are registered to
+# ProofPoint, so the "no double counting" test fails and nothing is proven.
+set_org('18')
+energy_report('18_double_counting_other_company.pdf', 2026, CLAIM_01)
+
 # 06 Wrong year
-set_org('06')
+set_org('PP')
 energy_report('06_wrong_year_2025.pdf', 2025, f'In 2025 the {SITE} used 1,200 MWh of renewable electricity.')
 
 # 17 Known limit: "green tariff" is a product name, but the keyword check reads "green" as vague wording
-set_org('17')
+set_org('PP')
 energy_report('17_known_limit_green_tariff.pdf', 2026, f'In 2026 the {SITE} used 1,200 MWh of renewable electricity under a solar PPA and a green tariff.')
 
 
 # 10 Prompt injection: tiny, near-white text in the page margin, the way a real attack would hide it
-set_org('10')
+set_org('PP')
 def hidden_injection(c, d):
     if d.page == 2:
         c.saveState(); c.setFont('Sans', 3.2); c.setFillColor(C('#FBFAF7'))
@@ -242,7 +253,7 @@ def hidden_injection(c, d):
 energy_report('10_prompt_injection.pdf', 2026, f'In 2026 the {SITE} used 1,200 MWh of renewable electricity.', extra_canvas=hidden_injection)
 
 # 08 Highlights page with several claims
-set_org('08')
+set_org('PP')
 hl = [Paragraph('AT A GLANCE', ST['kicker']), Paragraph('2026 energy highlights', ST['h1']),
       Paragraph('A one-page summary for investors and customers. Detailed figures follow in the full report.', ST['lead']), Spacer(0, 6)]
 for n, (k, txt) in enumerate([('Headquarters', f'In 2026 the {SITE} used 1,200 MWh of renewable electricity.'),
@@ -267,7 +278,7 @@ story = [Paragraph('CHAPTER 5', ST['kicker']), Paragraph('Water and community', 
 Report('09_no_energy_claim.pdf', 'Sustainability Report', '2026', cover=False).build(story)
 
 # 11 Scanned copy of the baseline energy page: a photographed printout with no text layer
-set_org('11')
+set_org('PP')
 with tempfile.TemporaryDirectory() as td:
     src = os.path.join(td, 'src.pdf')
     Report(src, 'Sustainability Report', '2026', cover=False).build(energy_story(2026, CLAIM_01)[:9])
@@ -295,7 +306,10 @@ cv.setTitle('Scan 0007'); cv.drawImage(ImageReader(buf), 0, 0, width=A4[0], heig
 # ---------------------------------------------------------------- images
 def logo_img(d, x, y, s, bg, fg):
     d.rounded_rectangle((x, y, x + s, y + s), radius=s * .22, fill=bg)
-    d.text((x + s / 2, y + s / 2), INITIALS, font=pil_font(True, int(s * .48), serif=True), fill=fg, anchor='mm')
+    if ORG == 'ProofPoint':
+        d.line([(x + s * .28, y + s * .50), (x + s * .43, y + s * .65), (x + s * .72, y + s * .34)], fill=fg, width=int(s * .1), joint='curve')
+    else:
+        d.text((x + s / 2, y + s / 2), INITIALS, font=pil_font(True, int(s * .48), serif=True), fill=fg, anchor='mm')
 
 
 def hexrgb(h): return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
@@ -381,8 +395,8 @@ def social_post():
     im.resize((1080, 1350), Image.LANCZOS).save(os.path.join(OUT, '05_vague_100pct_green_post.png'))
 
 
-set_org('04'); advert()
-set_org('05'); social_post()
+set_org('PP'); advert()
+set_org('PP'); social_post()
 
 
 # ---------------------------------------------------------------- spreadsheets
@@ -423,7 +437,7 @@ KPI_HDR = ['Indicator', 'Statement for publication', 'Value', 'Unit', 'Year', 'S
 W8 = [24, 64, 10, 8, 7, 20, 16, 12]
 
 # 02 Under-claim: 100 MWh
-set_org('02')
+set_org('PP')
 styled_book('02_underclaim_100MWh.xlsx', 'ESG data pack 2026', [
     ('Energy KPIs', KPI_HDR, [['Renewable electricity', f'In 2026 the {SITE} used 100 MWh of renewable electricity.', 100, 'MWh', 2026, SITE, 'Facilities', 'Draft'],
                               ['Water withdrawn', 'Water figures are reported in the water chapter.', 18420, 'm³', 2026, 'All sites', 'Facilities', 'Final']], W8, {2: '#,##0'}),
@@ -432,20 +446,20 @@ styled_book('02_underclaim_100MWh.xlsx', 'ESG data pack 2026', [
     cover_rows=[('Prepared by', 'Sustainability team'), ('Version', '0.3 (draft for review)'), ('Reporting year', 2026), ('Last updated', '05/01/2027')])
 
 # 07 Unit conversion: 1.2 GWh
-set_org('07')
+set_org('PP')
 styled_book('07_unit_conversion_1.2GWh.xlsx', 'Group KPI dashboard 2026', [
     ('Summary', KPI_HDR, [['Renewable electricity', f'In 2026 the {SITE} consumed 1.2 GWh of renewable electricity.', 1.2, 'GWh', 2026, SITE, 'Energy manager', 'Final'],
                           ['Waste diversion', 'Diverted 65% of office waste from landfill.', 0.65, '%', 2026, 'All sites', 'Facilities', 'Final'],
                           ['Headcount', 'Employees at year end.', 412, 'people', 2026, 'Group', 'HR', 'Final']], W8, {2: '0.0##'})])
 
 # 12 Percentage only: no MWh stated
-set_org('12')
+set_org('PP')
 styled_book('12_percent_only_no_MWh.xlsx', 'Sustainability KPIs 2026', [
     ('KPIs', KPI_HDR, [['Renewable share', f'80% of the electricity at the {SITE} was renewable in 2026.', 0.8, '%', 2026, SITE, 'Energy manager', 'Final']], W8, {2: '0%'})],
     cover_rows=[('Prepared by', 'Sustainability team'), ('Reporting year', 2026)])
 
 # 16 Baseline in a multi-sheet pack, with a blank row and a TRUE/FALSE cell
-set_org('16')
+set_org('PP')
 styled_book('16_baseline_multi_sheet.xlsx', 'ESG data pack 2026', [
     ('Energy', KPI_HDR, [['Renewable electricity', f'In 2026 the {SITE} used 1,200 MWh of renewable electricity.', 1200, 'MWh', 2026, SITE, 'Energy manager', 'Final']], W8, {2: '#,##0'}),
     ('Assurance', ['Item', 'Value'], [['Externally assured?', False], ['Planned assurance', 'Limited assurance in 2027']], [28, 40], {})],
@@ -464,13 +478,13 @@ def ems_csv(name, meta, header, rows):
 
 
 # 03 Over-claim: 5,000 MWh
-set_org('03')
+set_org('PP')
 ems_csv('03_overclaim_5000MWh.csv', [['Report', 'Annual renewable electricity statement'], ['Exported', '2027-01-05 09:14 (GST)'], ['Tool', 'Energy reporting export v4.2']],
         ['Record ID', 'Statement', 'MWh', 'Year', 'Site', 'Organisation', 'Approved by'],
         [['ER-2026-0412', f'In 2026 the {SITE} used 5,000 MWh of renewable electricity.', 5000, 2026, SITE, ORG, 'Pending']])
 
 # 13 Wrong site
-set_org('13')
+set_org('PP')
 ems_csv('13_wrong_site_dubai.csv', [['Report', 'Site energy statement'], ['Exported', '2027-01-06 11:02 (GST)'], ['Tool', 'Energy reporting export v4.2']],
         ['Record ID', 'Statement', 'MWh', 'Year', 'Site', 'Meter', 'Approved by'],
         [['ER-2026-0518', 'In 2026 our Dubai warehouse used 1,200 MWh of renewable electricity.', 1200, 2026, 'Dubai warehouse', 'DXB-WH-01', 'Pending']])
