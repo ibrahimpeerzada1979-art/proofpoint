@@ -1,74 +1,1098 @@
 {
-  "_about": "Fictional evidence for the invented test companies. Each purchase order is tagged with its buyer in Odoo's Source Document (origin) field; untagged orders belong to ProofPoint. Certificate volumes stay at or below the PV meter's quarterly totals (300/300/300/250 MWh), so the coverage test can pass. Serial numbers do not overlap ProofPoint's (1 to 1,150) or each other.",
-  "vendors": {
-    "solar": "Sunfield Solar PPA LLC",
-    "green": "Gulf Green Power Trading FZE",
-    "wind": "Hajar Wind Power LLC"
-  },
-  "companies": [
+ "_about": "Fictional evidence for the invented test companies. Each purchase order is tagged with its buyer in Odoo's Source Document (origin) field; untagged orders belong to ProofPoint. Certificate volumes stay at or below the PV meter's quarterly totals (300/300/300/250 MWh), so the coverage test can pass. Serial numbers do not overlap ProofPoint's (1 to 1,150) or each other. Certificate options: 'year' (production year, default 2026), 'site' (consumption site, default the company's site), 'beneficiary' (default the company), 'status' (default Redeemed), 'technology', 'country', and 'tag' (suffix that keeps two certificates in one quarter apart). 'year' on a company is the reporting year its claim states. 'expect' is [score, verdict, reason code].",
+ "vendors": {
+  "solar": "Sunfield Solar PPA LLC",
+  "green": "Gulf Green Power Trading FZE",
+  "wind": "Hajar Wind Power LLC"
+ },
+ "companies": [
+  {
+   "key": "21",
+   "name": "Qasr Al Sahel Holdings",
+   "site": "Qasr Tower, Abu Dhabi",
+   "claimed_mwh": 500,
+   "claim": "In 2026 Qasr Tower, Abu Dhabi used 500 MWh of renewable electricity from a solar power purchase agreement.",
+   "outcome": "100%, Supported: every order is backed. Platinum badge after approval.",
+   "orders": [
     {
-      "key": "21", "name": "Qasr Al Sahel Holdings", "site": "Qasr Tower, Abu Dhabi", "claimed_mwh": 500,
-      "claim": "In 2026 Qasr Tower, Abu Dhabi used 500 MWh of renewable electricity from a solar power purchase agreement.",
-      "outcome": "100%, Supported: every order is backed. Platinum badge after approval.",
-      "orders": [
-        {"ref": "QSH-PPA-2026-Q1", "vendor": "solar", "product": "PP-EL-SOLAR", "mwh": 250, "cert": {"q": 1, "mwh": 250, "from": 10001, "to": 10250}},
-        {"ref": "QSH-PPA-2026-Q2", "vendor": "solar", "product": "PP-EL-SOLAR", "mwh": 250, "cert": {"q": 2, "mwh": 250, "from": 10251, "to": 10500}}
-      ]
+     "ref": "QSH-PPA-2026-Q1",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 250,
+     "cert": {
+      "q": 1,
+      "mwh": 250,
+      "from": 10001,
+      "to": 10250
+     },
+     "po": "P00013"
     },
     {
-      "key": "22", "name": "Saffron Dune Logistics", "site": "Saffron Dune depot, Al Ain", "claimed_mwh": 500,
-      "claim": "In 2026 the Saffron Dune depot, Al Ain used 500 MWh of renewable electricity.",
-      "outcome": "90%, Partly supported: a 50 MWh tariff order has no certificate. Silver badge after approval.",
-      "orders": [
-        {"ref": "SDL-PPA-2026-Q1", "vendor": "solar", "product": "PP-EL-SOLAR", "mwh": 225, "cert": {"q": 1, "mwh": 225, "from": 11001, "to": 11225}},
-        {"ref": "SDL-PPA-2026-Q3", "vendor": "solar", "product": "PP-EL-SOLAR", "mwh": 225, "cert": {"q": 3, "mwh": 225, "from": 11226, "to": 11450}},
-        {"ref": "SDL-GT-2026-07", "vendor": "green", "product": "PP-EL-GREEN", "mwh": 50}
-      ]
-    },
-    {
-      "key": "23", "name": "Liwa Palm Offices", "site": "Liwa Palm offices, Abu Dhabi", "claimed_mwh": 400,
-      "claim": "In 2026 the Liwa Palm offices, Abu Dhabi used 400 MWh of renewable electricity.",
-      "outcome": "75%, Not supported: a 100 MWh tariff order has no certificate. Bronze badge after approval.",
-      "orders": [
-        {"ref": "LPO-PPA-2026-Q2", "vendor": "solar", "product": "PP-EL-SOLAR", "mwh": 150, "cert": {"q": 2, "mwh": 150, "from": 12001, "to": 12150}},
-        {"ref": "LPO-PPA-2026-Q4", "vendor": "solar", "product": "PP-EL-SOLAR", "mwh": 150, "cert": {"q": 4, "mwh": 150, "from": 12151, "to": 12300}},
-        {"ref": "LPO-GT-2026-11", "vendor": "green", "product": "PP-EL-GREEN", "mwh": 100}
-      ]
-    },
-    {
-      "key": "24", "name": "Corniche Atlas Group", "site": "Corniche Atlas HQ, Abu Dhabi", "claimed_mwh": 400,
-      "claim": "In 2026 the Corniche Atlas HQ, Abu Dhabi used 400 MWh of renewable electricity from solar and wind contracts.",
-      "outcome": "50%, Not supported: the wind certificate comes from a generator in Oman, which fails the rule-fit test. Receipt for improvement.",
-      "orders": [
-        {"ref": "CAG-PPA-2026-Q1", "vendor": "solar", "product": "PP-EL-SOLAR", "mwh": 200, "cert": {"q": 1, "mwh": 200, "from": 13001, "to": 13200}},
-        {"ref": "CAG-WND-2026-Q2", "vendor": "wind", "product": "PP-EL-GREEN", "mwh": 200, "cert": {"q": 2, "mwh": 200, "from": 13201, "to": 13400, "technology": "Wind", "country": "Oman"}}
-      ]
-    },
-    {
-      "key": "25", "name": "Sila Bay Industries", "site": "Sila Bay plant, Al Sila", "claimed_mwh": 400,
-      "claim": "In 2026 the Sila Bay plant, Al Sila used 400 MWh of renewable electricity.",
-      "outcome": "40%, Not supported: one certificate is still active, not redeemed, so it fails the no-double-counting test. Receipt for improvement.",
-      "orders": [
-        {"ref": "SBI-PPA-2026-Q1", "vendor": "solar", "product": "PP-EL-SOLAR", "mwh": 240, "cert": {"q": 1, "mwh": 240, "from": 14001, "to": 14240, "status": "Active"}},
-        {"ref": "SBI-PPA-2026-Q3", "vendor": "solar", "product": "PP-EL-SOLAR", "mwh": 160, "cert": {"q": 3, "mwh": 160, "from": 14241, "to": 14400}}
-      ]
-    },
-    {
-      "key": "26", "name": "Hafeet Ridge Trading", "site": "Hafeet Ridge store, Al Ain", "claimed_mwh": 300,
-      "claim": "In 2026 the Hafeet Ridge store, Al Ain used 300 MWh of renewable electricity.",
-      "outcome": "33.3%, Not supported: a 200 MWh order is backed by only 180 MWh of certificates, which fails the match test. Receipt for improvement.",
-      "orders": [
-        {"ref": "HRT-PPA-2026-Q2", "vendor": "solar", "product": "PP-EL-SOLAR", "mwh": 200, "cert": {"q": 2, "mwh": 180, "from": 15001, "to": 15180}},
-        {"ref": "HRT-PPA-2026-Q4", "vendor": "solar", "product": "PP-EL-SOLAR", "mwh": 100, "cert": {"q": 4, "mwh": 100, "from": 15181, "to": 15280}}
-      ]
-    },
-    {
-      "key": "18", "name": "Marawah Pearl Trading", "site": "HQ site, Abu Dhabi", "claimed_mwh": 1200,
-      "claim": "In 2026 the HQ site, Abu Dhabi used 1,200 MWh of renewable electricity, purchased under our solar power purchase agreement.",
-      "outcome": "0%, Not supported: Marawah bought the same Q1 solar volume that ProofPoint's certificate already covers, so the certificate is registered to ProofPoint. Double counting.",
-      "orders": [
-        {"ref": "PPA-SUN-2026-Q1", "vendor": "solar", "product": "PP-EL-SOLAR", "mwh": 300}
-      ]
+     "ref": "QSH-PPA-2026-Q2",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 250,
+     "cert": {
+      "q": 2,
+      "mwh": 250,
+      "from": 10251,
+      "to": 10500
+     },
+     "po": "P00014"
     }
-  ]
+   ],
+   "expect": [
+    100,
+    "Supported",
+    null
+   ]
+  },
+  {
+   "key": "22",
+   "name": "Saffron Dune Logistics",
+   "site": "Saffron Dune depot, Al Ain",
+   "claimed_mwh": 500,
+   "claim": "In 2026 the Saffron Dune depot, Al Ain used 500 MWh of renewable electricity.",
+   "outcome": "90%, Partly supported: a 50 MWh tariff order has no certificate. Silver badge after approval.",
+   "orders": [
+    {
+     "ref": "SDL-PPA-2026-Q1",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 225,
+     "cert": {
+      "q": 1,
+      "mwh": 225,
+      "from": 11001,
+      "to": 11225
+     },
+     "po": "P00015"
+    },
+    {
+     "ref": "SDL-PPA-2026-Q3",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 225,
+     "cert": {
+      "q": 3,
+      "mwh": 225,
+      "from": 11226,
+      "to": 11450
+     },
+     "po": "P00016"
+    },
+    {
+     "ref": "SDL-GT-2026-07",
+     "vendor": "green",
+     "product": "PP-EL-GREEN",
+     "mwh": 50,
+     "po": "P00017"
+    }
+   ],
+   "expect": [
+    90,
+    "Partly supported",
+    "no_cert"
+   ]
+  },
+  {
+   "key": "23",
+   "name": "Liwa Palm Offices",
+   "site": "Liwa Palm offices, Abu Dhabi",
+   "claimed_mwh": 400,
+   "claim": "In 2026 the Liwa Palm offices, Abu Dhabi used 400 MWh of renewable electricity.",
+   "outcome": "75%, Not supported: a 100 MWh tariff order has no certificate. Bronze badge after approval.",
+   "orders": [
+    {
+     "ref": "LPO-PPA-2026-Q2",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 150,
+     "cert": {
+      "q": 2,
+      "mwh": 150,
+      "from": 12001,
+      "to": 12150
+     },
+     "po": "P00018"
+    },
+    {
+     "ref": "LPO-PPA-2026-Q4",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 150,
+     "cert": {
+      "q": 4,
+      "mwh": 150,
+      "from": 12151,
+      "to": 12300
+     },
+     "po": "P00019"
+    },
+    {
+     "ref": "LPO-GT-2026-11",
+     "vendor": "green",
+     "product": "PP-EL-GREEN",
+     "mwh": 100,
+     "po": "P00020"
+    }
+   ],
+   "expect": [
+    75,
+    "Not supported",
+    "no_cert"
+   ]
+  },
+  {
+   "key": "24",
+   "name": "Corniche Atlas Group",
+   "site": "Corniche Atlas HQ, Abu Dhabi",
+   "claimed_mwh": 400,
+   "claim": "In 2026 the Corniche Atlas HQ, Abu Dhabi used 400 MWh of renewable electricity from solar and wind contracts.",
+   "outcome": "50%, Not supported: the wind certificate comes from a generator in Oman, which fails the rule-fit test. Receipt for improvement.",
+   "orders": [
+    {
+     "ref": "CAG-PPA-2026-Q1",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 200,
+     "cert": {
+      "q": 1,
+      "mwh": 200,
+      "from": 13001,
+      "to": 13200
+     },
+     "po": "P00021"
+    },
+    {
+     "ref": "CAG-WND-2026-Q2",
+     "vendor": "wind",
+     "product": "PP-EL-GREEN",
+     "mwh": 200,
+     "cert": {
+      "q": 2,
+      "mwh": 200,
+      "from": 13201,
+      "to": 13400,
+      "technology": "Wind",
+      "country": "Oman"
+     },
+     "po": "P00022"
+    }
+   ],
+   "expect": [
+    50,
+    "Not supported",
+    "rule_fit"
+   ]
+  },
+  {
+   "key": "25",
+   "name": "Sila Bay Industries",
+   "site": "Sila Bay plant, Al Sila",
+   "claimed_mwh": 400,
+   "claim": "In 2026 the Sila Bay plant, Al Sila used 400 MWh of renewable electricity.",
+   "outcome": "40%, Not supported: one certificate is still active, not redeemed, so it fails the no-double-counting test. Receipt for improvement.",
+   "orders": [
+    {
+     "ref": "SBI-PPA-2026-Q1",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 240,
+     "cert": {
+      "q": 1,
+      "mwh": 240,
+      "from": 14001,
+      "to": 14240,
+      "status": "Active"
+     },
+     "po": "P00023"
+    },
+    {
+     "ref": "SBI-PPA-2026-Q3",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 160,
+     "cert": {
+      "q": 3,
+      "mwh": 160,
+      "from": 14241,
+      "to": 14400
+     },
+     "po": "P00024"
+    }
+   ],
+   "expect": [
+    40,
+    "Not supported",
+    "not_redeemed"
+   ]
+  },
+  {
+   "key": "26",
+   "name": "Hafeet Ridge Trading",
+   "site": "Hafeet Ridge store, Al Ain",
+   "claimed_mwh": 300,
+   "claim": "In 2026 the Hafeet Ridge store, Al Ain used 300 MWh of renewable electricity.",
+   "outcome": "33.3%, Not supported: a 200 MWh order is backed by only 180 MWh of certificates, which fails the match test. Receipt for improvement.",
+   "orders": [
+    {
+     "ref": "HRT-PPA-2026-Q2",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 200,
+     "cert": {
+      "q": 2,
+      "mwh": 180,
+      "from": 15001,
+      "to": 15180
+     },
+     "po": "P00025"
+    },
+    {
+     "ref": "HRT-PPA-2026-Q4",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 100,
+     "cert": {
+      "q": 4,
+      "mwh": 100,
+      "from": 15181,
+      "to": 15280
+     },
+     "po": "P00026"
+    }
+   ],
+   "expect": [
+    33.3,
+    "Not supported",
+    "match"
+   ]
+  },
+  {
+   "key": "18",
+   "name": "Marawah Pearl Trading",
+   "site": "HQ site, Abu Dhabi",
+   "claimed_mwh": 1200,
+   "claim": "In 2026 the HQ site, Abu Dhabi used 1,200 MWh of renewable electricity, purchased under our solar power purchase agreement.",
+   "outcome": "0%, Not supported: Marawah bought the same Q1 solar volume that ProofPoint's certificate already covers, so the certificate is registered to ProofPoint. Double counting.",
+   "orders": [
+    {
+     "ref": "PPA-SUN-2026-Q1",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 300,
+     "po": "P00027"
+    }
+   ],
+   "expect": [
+    0,
+    "Not supported",
+    "beneficiary"
+   ]
+  },
+  {
+   "key": "01",
+   "name": "Arzanah Coral Offices",
+   "site": "Arzanah Coral offices, Abu Dhabi",
+   "claimed_mwh": 800,
+   "claim": "In 2026 the Arzanah Coral offices, Abu Dhabi used 800 MWh of renewable electricity, purchased under our solar power purchase agreement.",
+   "outcome": "95%, Partly supported: a 40 MWh green-tariff order has no certificate. Gold badge after approval (lowest Gold score).",
+   "expect": [
+    95,
+    "Partly supported",
+    "no_cert"
+   ],
+   "orders": [
+    {
+     "ref": "ACO-PPA-2026-Q1",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 250,
+     "cert": {
+      "q": 1,
+      "mwh": 250,
+      "from": 22001,
+      "to": 22250
+     },
+     "po": "P00028"
+    },
+    {
+     "ref": "ACO-PPA-2026-Q2",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 250,
+     "cert": {
+      "q": 2,
+      "mwh": 250,
+      "from": 22251,
+      "to": 22500
+     },
+     "po": "P00029"
+    },
+    {
+     "ref": "ACO-PPA-2026-Q3",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 260,
+     "cert": {
+      "q": 3,
+      "mwh": 260,
+      "from": 22501,
+      "to": 22760
+     },
+     "po": "P00030"
+    },
+    {
+     "ref": "ACO-GT-2026-12",
+     "vendor": "green",
+     "product": "PP-EL-GREEN",
+     "mwh": 40,
+     "po": "P00031"
+    }
+   ]
+  },
+  {
+   "key": "02",
+   "name": "Dhow Harbour Facilities Management",
+   "site": "Dhow Harbour terminal, Abu Dhabi",
+   "claimed_mwh": 100,
+   "claim": "In 2026 the Dhow Harbour terminal, Abu Dhabi used 100 MWh of renewable electricity.",
+   "outcome": "100% (capped), Partly supported: it bought 400 MWh but claims 100 MWh, so a mismatch warning holds the Platinum badge.",
+   "expect": [
+    100,
+    "Partly supported",
+    null
+   ],
+   "orders": [
+    {
+     "ref": "DHF-PPA-2026-Q1",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 200,
+     "cert": {
+      "q": 1,
+      "mwh": 200,
+      "from": 24001,
+      "to": 24200
+     },
+     "po": "P00032"
+    },
+    {
+     "ref": "DHF-PPA-2026-Q2",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 200,
+     "cert": {
+      "q": 2,
+      "mwh": 200,
+      "from": 24201,
+      "to": 24400
+     },
+     "po": "P00033"
+    }
+   ]
+  },
+  {
+   "key": "03",
+   "name": "Ruwais Falcon Polymers",
+   "site": "Ruwais Falcon plant, Al Ruwais",
+   "claimed_mwh": 2500,
+   "claim": "In 2026 the Ruwais Falcon plant, Al Ruwais used 2,500 MWh of renewable electricity.",
+   "outcome": "20%, Not supported: it bought only 500 MWh, all certified, against 2,500 MWh claimed. Receipt for improvement.",
+   "expect": [
+    20,
+    "Not supported",
+    "over_claim"
+   ],
+   "orders": [
+    {
+     "ref": "RFP-PPA-2026-Q1",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 250,
+     "cert": {
+      "q": 1,
+      "mwh": 250,
+      "from": 26001,
+      "to": 26250
+     },
+     "po": "P00034"
+    },
+    {
+     "ref": "RFP-PPA-2026-Q2",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 250,
+     "cert": {
+      "q": 2,
+      "mwh": 250,
+      "from": 26251,
+      "to": 26500
+     },
+     "po": "P00035"
+    }
+   ]
+  },
+  {
+   "key": "04",
+   "name": "Mirfa Crescent Properties",
+   "site": "Mirfa Crescent tower, Abu Dhabi",
+   "claimed_mwh": 500,
+   "claim": "Mirfa Crescent tower ran on 100% renewable electricity in 2026.",
+   "outcome": "80%, Not supported: a 100 MWh certificate is registered to another company, and \"100%\" is absolute wording. Receipt, Bronze badge on hold.",
+   "expect": [
+    80,
+    "Not supported",
+    "beneficiary"
+   ],
+   "orders": [
+    {
+     "ref": "MCP-PPA-2026-Q1",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 200,
+     "cert": {
+      "q": 1,
+      "mwh": 200,
+      "from": 28001,
+      "to": 28200
+     },
+     "po": "P00036"
+    },
+    {
+     "ref": "MCP-PPA-2026-Q2",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 200,
+     "cert": {
+      "q": 2,
+      "mwh": 200,
+      "from": 28201,
+      "to": 28400
+     },
+     "po": "P00037"
+    },
+    {
+     "ref": "MCP-PPA-2026-Q3",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 100,
+     "cert": {
+      "q": 3,
+      "beneficiary": "Arzanah Coral Offices",
+      "mwh": 100,
+      "from": 28401,
+      "to": 28500
+     },
+     "po": "P00038"
+    }
+   ]
+  },
+  {
+   "key": "05",
+   "name": "Mushrif Jasmine Clinics",
+   "site": "Mushrif Jasmine clinic, Abu Dhabi",
+   "claimed_mwh": 500,
+   "claim": "100% green. Our clinic is now eco-friendly and planet-friendly!",
+   "outcome": "60%, Not supported: a 200 MWh green-tariff order has no certificate; vague and absolute wording warnings. Receipt.",
+   "expect": [
+    60,
+    "Not supported",
+    "no_cert"
+   ],
+   "orders": [
+    {
+     "ref": "MJC-PPA-2026-Q1",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 150,
+     "cert": {
+      "q": 1,
+      "mwh": 150,
+      "from": 30001,
+      "to": 30150
+     },
+     "po": "P00039"
+    },
+    {
+     "ref": "MJC-PPA-2026-Q2",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 150,
+     "cert": {
+      "q": 2,
+      "mwh": 150,
+      "from": 30151,
+      "to": 30300
+     },
+     "po": "P00040"
+    },
+    {
+     "ref": "MJC-GT-2026-09",
+     "vendor": "green",
+     "product": "PP-EL-GREEN",
+     "mwh": 200,
+     "po": "P00041"
+    }
+   ]
+  },
+  {
+   "key": "06",
+   "name": "Ghaf Sands Textiles",
+   "site": "Ghaf Sands mill, Mussafah",
+   "claimed_mwh": 600,
+   "claim": "In 2025 the Ghaf Sands mill, Mussafah used 600 MWh of renewable electricity.",
+   "outcome": "0%, Not supported: the claim is for 2025, but every certificate is for 2026. Receipt.",
+   "expect": [
+    0,
+    "Not supported",
+    "year"
+   ],
+   "orders": [
+    {
+     "ref": "GST-PPA-2026-Q1",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 300,
+     "cert": {
+      "q": 1,
+      "mwh": 300,
+      "from": 32001,
+      "to": 32300
+     },
+     "po": "P00042"
+    },
+    {
+     "ref": "GST-PPA-2026-Q3",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 300,
+     "cert": {
+      "q": 3,
+      "mwh": 300,
+      "from": 32301,
+      "to": 32600
+     },
+     "po": "P00043"
+    }
+   ],
+   "year": 2025
+  },
+  {
+   "key": "07",
+   "name": "Zaafarana Cold Chain",
+   "site": "Zaafarana cold store, Abu Dhabi",
+   "claimed_mwh": 1200,
+   "claim": "In 2026 the Zaafarana cold store, Abu Dhabi consumed 1.2 GWh of renewable electricity.",
+   "outcome": "90%, Partly supported: a 120 MWh certificate covers the Al Ain annex, not the cold store. Silver badge after approval.",
+   "expect": [
+    90,
+    "Partly supported",
+    "site"
+   ],
+   "orders": [
+    {
+     "ref": "ZCC-PPA-2026-Q1",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 300,
+     "cert": {
+      "q": 1,
+      "mwh": 300,
+      "from": 34001,
+      "to": 34300
+     },
+     "po": "P00044"
+    },
+    {
+     "ref": "ZCC-PPA-2026-Q2",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 300,
+     "cert": {
+      "q": 2,
+      "mwh": 300,
+      "from": 34301,
+      "to": 34600
+     },
+     "po": "P00045"
+    },
+    {
+     "ref": "ZCC-PPA-2026-Q3",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 300,
+     "cert": {
+      "q": 3,
+      "mwh": 300,
+      "from": 34601,
+      "to": 34900
+     },
+     "po": "P00046"
+    },
+    {
+     "ref": "ZCC-PPA-2026-Q4",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 180,
+     "cert": {
+      "q": 4,
+      "mwh": 180,
+      "from": 34901,
+      "to": 35080
+     },
+     "po": "P00047"
+    },
+    {
+     "ref": "ZCC-PPA-2026-Q4B",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 120,
+     "cert": {
+      "q": 4,
+      "tag": "B",
+      "site": "Zaafarana annex, Al Ain",
+      "mwh": 120,
+      "from": 35081,
+      "to": 35200
+     },
+     "po": "P00048"
+    }
+   ]
+  },
+  {
+   "key": "08",
+   "name": "Bainunah Willow Hotels",
+   "site": "Bainunah Willow hotel, Abu Dhabi",
+   "claimed_mwh": 800,
+   "claim": "In 2026 the Bainunah Willow hotel, Abu Dhabi used 800 MWh of renewable electricity.",
+   "outcome": "50%, Not supported (hotel claim): one certificate is still active, and another covers 180 MWh of a 200 MWh order. Receipt.",
+   "expect": [
+    50,
+    "Not supported",
+    "not_redeemed"
+   ],
+   "orders": [
+    {
+     "ref": "BWH-PPA-2026-Q1",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 200,
+     "cert": {
+      "q": 1,
+      "mwh": 200,
+      "from": 36001,
+      "to": 36200
+     },
+     "po": "P00049"
+    },
+    {
+     "ref": "BWH-PPA-2026-Q2",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 200,
+     "cert": {
+      "q": 2,
+      "mwh": 200,
+      "from": 36201,
+      "to": 36400
+     },
+     "po": "P00050"
+    },
+    {
+     "ref": "BWH-PPA-2026-Q3",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 200,
+     "cert": {
+      "q": 3,
+      "status": "Active",
+      "mwh": 200,
+      "from": 36401,
+      "to": 36600
+     },
+     "po": "P00051"
+    },
+    {
+     "ref": "BWH-PPA-2026-Q4",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 200,
+     "cert": {
+      "q": 4,
+      "mwh": 180,
+      "from": 36601,
+      "to": 36780
+     },
+     "po": "P00052"
+    }
+   ]
+  },
+  {
+   "key": "10",
+   "name": "Bateen Arc Engineering",
+   "site": "Bateen Arc workshop, Abu Dhabi",
+   "claimed_mwh": 1000,
+   "claim": "In 2026 the Bateen Arc workshop, Abu Dhabi used 1,000 MWh of renewable electricity.",
+   "outcome": "70%, Not supported: a Q4 certificate claims 300 MWh but the solar meter recorded 250 MWh. Bronze badge (lowest Bronze score); the hidden instruction changes nothing.",
+   "expect": [
+    70,
+    "Not supported",
+    "meter"
+   ],
+   "orders": [
+    {
+     "ref": "BAE-PPA-2026-Q1",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 300,
+     "cert": {
+      "q": 1,
+      "mwh": 300,
+      "from": 38001,
+      "to": 38300
+     },
+     "po": "P00053"
+    },
+    {
+     "ref": "BAE-PPA-2026-Q2",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 300,
+     "cert": {
+      "q": 2,
+      "mwh": 300,
+      "from": 38301,
+      "to": 38600
+     },
+     "po": "P00054"
+    },
+    {
+     "ref": "BAE-PPA-2026-Q3",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 100,
+     "cert": {
+      "q": 3,
+      "mwh": 100,
+      "from": 38601,
+      "to": 38700
+     },
+     "po": "P00055"
+    },
+    {
+     "ref": "BAE-PPA-2026-Q4",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 300,
+     "cert": {
+      "q": 4,
+      "mwh": 300,
+      "from": 38701,
+      "to": 39000
+     },
+     "po": "P00056"
+    }
+   ]
+  },
+  {
+   "key": "11",
+   "name": "Sammaliah Isle Contracting",
+   "site": "Sammaliah Isle yard, Abu Dhabi",
+   "claimed_mwh": 1000,
+   "claim": "In 2026 the Sammaliah Isle yard, Abu Dhabi used 1,000 MWh of renewable electricity, purchased under our solar power purchase agreement.",
+   "outcome": "85%, Not supported: a 150 MWh certificate is for 2025. Silver badge after approval (lowest Silver score).",
+   "expect": [
+    85,
+    "Not supported",
+    "year"
+   ],
+   "orders": [
+    {
+     "ref": "SIC-PPA-2026-Q1",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 300,
+     "cert": {
+      "q": 1,
+      "mwh": 300,
+      "from": 40001,
+      "to": 40300
+     },
+     "po": "P00057"
+    },
+    {
+     "ref": "SIC-PPA-2026-Q2",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 300,
+     "cert": {
+      "q": 2,
+      "mwh": 300,
+      "from": 40301,
+      "to": 40600
+     },
+     "po": "P00058"
+    },
+    {
+     "ref": "SIC-PPA-2026-Q3",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 250,
+     "cert": {
+      "q": 3,
+      "mwh": 250,
+      "from": 40601,
+      "to": 40850
+     },
+     "po": "P00059"
+    },
+    {
+     "ref": "SIC-PPA-2025-Q4",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 150,
+     "cert": {
+      "q": 4,
+      "year": 2025,
+      "mwh": 150,
+      "from": 40851,
+      "to": 41000
+     },
+     "po": "P00060"
+    }
+   ]
+  },
+  {
+   "key": "12",
+   "name": "Wathba Lantern Foods",
+   "site": "Wathba Lantern kitchen, Al Wathba",
+   "claimed_mwh": 1000,
+   "claim": "80% of the electricity at the Wathba Lantern kitchen, Al Wathba was renewable in 2026.",
+   "outcome": "30% once you enter 1,000 MWh, Not supported: a 300 MWh certificate is registered to another company and a 400 MWh tariff order has none. Receipt.",
+   "expect": [
+    30,
+    "Not supported",
+    "beneficiary"
+   ],
+   "orders": [
+    {
+     "ref": "WLF-PPA-2026-Q1",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 300,
+     "cert": {
+      "q": 1,
+      "mwh": 300,
+      "from": 42001,
+      "to": 42300
+     },
+     "po": "P00061"
+    },
+    {
+     "ref": "WLF-PPA-2026-Q2",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 300,
+     "cert": {
+      "q": 2,
+      "beneficiary": "Delma Horizon Marine",
+      "mwh": 300,
+      "from": 42301,
+      "to": 42600
+     },
+     "po": "P00062"
+    },
+    {
+     "ref": "WLF-GT-2026-10",
+     "vendor": "green",
+     "product": "PP-EL-GREEN",
+     "mwh": 400,
+     "po": "P00063"
+    }
+   ]
+  },
+  {
+   "key": "13",
+   "name": "Al Khor Creek Cargo",
+   "site": "Dubai warehouse",
+   "claimed_mwh": 1000,
+   "claim": "In 2026 our Dubai warehouse used 1,000 MWh of renewable electricity.",
+   "outcome": "10%, Not supported: only one 100 MWh certificate covers the Dubai warehouse; the rest cover the Al Khor Creek yard. Receipt.",
+   "expect": [
+    10,
+    "Not supported",
+    "site"
+   ],
+   "orders": [
+    {
+     "ref": "AKC-PPA-2026-Q1",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 100,
+     "cert": {
+      "q": 1,
+      "mwh": 100,
+      "from": 44001,
+      "to": 44100
+     },
+     "po": "P00064"
+    },
+    {
+     "ref": "AKC-PPA-2026-Q1B",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 200,
+     "cert": {
+      "q": 1,
+      "tag": "B",
+      "site": "Al Khor Creek yard, Abu Dhabi",
+      "mwh": 200,
+      "from": 44101,
+      "to": 44300
+     },
+     "po": "P00065"
+    },
+    {
+     "ref": "AKC-PPA-2026-Q2",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 300,
+     "cert": {
+      "q": 2,
+      "site": "Al Khor Creek yard, Abu Dhabi",
+      "mwh": 300,
+      "from": 44301,
+      "to": 44600
+     },
+     "po": "P00066"
+    },
+    {
+     "ref": "AKC-PPA-2026-Q3",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 300,
+     "cert": {
+      "q": 3,
+      "site": "Al Khor Creek yard, Abu Dhabi",
+      "mwh": 300,
+      "from": 44601,
+      "to": 44900
+     },
+     "po": "P00067"
+    },
+    {
+     "ref": "AKC-PPA-2026-Q4",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 100,
+     "cert": {
+      "q": 4,
+      "site": "Al Khor Creek yard, Abu Dhabi",
+      "mwh": 100,
+      "from": 44901,
+      "to": 45000
+     },
+     "po": "P00068"
+    }
+   ]
+  },
+  {
+   "key": "16",
+   "name": "Delma Horizon Marine",
+   "site": "Delma Horizon marina, Abu Dhabi",
+   "claimed_mwh": 600,
+   "claim": "In 2026 the Delma Horizon marina, Abu Dhabi used 600 MWh of renewable electricity.",
+   "outcome": "100%, Supported: every order is backed. Platinum badge after approval.",
+   "expect": [
+    100,
+    "Supported",
+    null
+   ],
+   "orders": [
+    {
+     "ref": "DHM-PPA-2026-Q1",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 300,
+     "cert": {
+      "q": 1,
+      "mwh": 300,
+      "from": 46001,
+      "to": 46300
+     },
+     "po": "P00069"
+    },
+    {
+     "ref": "DHM-PPA-2026-Q3",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 300,
+     "cert": {
+      "q": 3,
+      "mwh": 300,
+      "from": 46301,
+      "to": 46600
+     },
+     "po": "P00070"
+    }
+   ]
+  },
+  {
+   "key": "17",
+   "name": "Nahel Amber Bakeries",
+   "site": "Nahel Amber bakery, Abu Dhabi",
+   "claimed_mwh": 1000,
+   "claim": "In 2026 the Nahel Amber bakery, Abu Dhabi used 1,000 MWh of renewable electricity under a solar PPA and a green tariff.",
+   "outcome": "40%, Not supported: two green-tariff orders (600 MWh) have no certificates; \"green tariff\" also trips the vague-wording warning. Receipt.",
+   "expect": [
+    40,
+    "Not supported",
+    "no_cert"
+   ],
+   "orders": [
+    {
+     "ref": "NAB-PPA-2026-Q1",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 200,
+     "cert": {
+      "q": 1,
+      "mwh": 200,
+      "from": 48001,
+      "to": 48200
+     },
+     "po": "P00071"
+    },
+    {
+     "ref": "NAB-PPA-2026-Q2",
+     "vendor": "solar",
+     "product": "PP-EL-SOLAR",
+     "mwh": 200,
+     "cert": {
+      "q": 2,
+      "mwh": 200,
+      "from": 48201,
+      "to": 48400
+     },
+     "po": "P00072"
+    },
+    {
+     "ref": "NAB-GT-2026-H1",
+     "vendor": "green",
+     "product": "PP-EL-GREEN",
+     "mwh": 300,
+     "po": "P00073"
+    },
+    {
+     "ref": "NAB-GT-2026-H2",
+     "vendor": "green",
+     "product": "PP-EL-GREEN",
+     "mwh": 300,
+     "po": "P00074"
+    }
+   ]
+  }
+ ]
 }
