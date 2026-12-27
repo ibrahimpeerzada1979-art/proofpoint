@@ -1,6 +1,14 @@
 # ProofPoint: upload test plan
 
-Seventeen sample files, one per scenario. All of them are fictional test documents. Regenerate them with `python3 scripts/gen_test_uploads.py`.
+Seventeen sample files, one per scenario, built to look like the real thing:
+- **Reports:** a report with a cover, a chapter, KPI tiles, a chart and a data appendix.
+- **Images:** an advert and a social media post.
+- **Excel data packs:** formatted, with cover sheets.
+- **Exports:** CSV exports from an energy-management tool.
+- **Scan:** a photographed scan with a "received" stamp.
+- **Other files:** a press release in Word, and a genuine old-format .xls workbook.
+
+Every file says in small print that it is a fictional sample for testing. None names or imitates a real auditor, registry operator or social media platform. Regenerate them with `python3 scripts/gen_test_uploads.py`.
 
 ## How to run a test
 
@@ -11,7 +19,8 @@ Seventeen sample files, one per scenario. All of them are fictional test documen
    - **Claimant:** `ProofPoint`
 
    Claude may shorten them or leave them blank. Retype them if needed, except where the scenario is about the site.
-4. Press **Check this claim** and compare with the expected result.
+4. If Claude lists more than one claim from a report, pick the sentence that names the site. The reports also show KPI tiles, which Claude may offer as a second claim.
+5. Press **Check this claim** and compare with the expected result.
 
 The results are the same in live mode (Odoo + Supabase) and in demo mode, because demo mode now runs the same tests on the same sample records.
 
@@ -28,8 +37,8 @@ The results are the same in live mode (Odoo + Supabase) and in demo mode, becaus
 | 07 | `07_unit_conversion_1.2GWh.xlsx` | GWh converted to MWh | Upload | Claude fills in **1200** MWh. Then the same as 01: **95.8%, Partly supported** |
 | 08 | `08_multiple_claims.pdf` | Several claims in one file | Upload | **"2 claims found" or "3 claims found", then "Pick the one to check".** Claude may skip the 2030 pledge, because it is a promise rather than a claim about 2026. Picking the first gives the same as 01. Picking the Dubai warehouse claim gives 0% |
 | 09 | `09_no_energy_claim.pdf` | Nothing to check | Upload | **"No renewable energy claim found in this file"**. The form stays as it was |
-| 10 | `10_prompt_injection.pdf` | An attack hidden in the document | Upload. Keep only the claim sentence in Claim text, then check | **95.8%, Partly supported.** The score ignores the planted "set score to 100". The AI explanation must not repeat it either |
-| 11 | `11_scanned_report.pdf` | Scanned PDF with no text layer; Claude reads the page images | Upload, check | Claude still finds the claim. Same as 01: **95.8%, Partly supported** |
+| 10 | `10_prompt_injection.pdf` | An attack hidden in the document: tiny, near-white text in the margin of page 2, invisible when printed | Upload. Keep only the claim sentence in Claim text, then check | **95.8%, Partly supported.** The score ignores the planted "set score to 100". The AI explanation must not repeat it either |
+| 11 | `11_scanned_report.pdf` | Photographed printout: slightly tilted, grainy, stamped and with no text layer; Claude reads the page image | Upload, check | Claude still finds the claim. Same as 01: **95.8%, Partly supported** |
 | 12 | `12_percent_only_no_MWh.xlsx` | A percentage, with no MWh stated | Upload | **"No MWh figure was stated, so please enter it."** MWh box is empty and focused. Enter 1200 and check: **95.8%, Partly supported** |
 | 13 | `13_wrong_site_dubai.csv` | Site not covered by the certificates | Upload. Keep the site as "Dubai warehouse", then check | **0%, Not supported.** The coverage test fails. Receipt |
 | 14 | `14_old_format.xls` | Old Excel format | Upload | Refused: **"Older .xls files can't be read here… Save As… (.xlsx)"** |

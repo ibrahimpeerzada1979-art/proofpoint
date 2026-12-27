@@ -1,2 +1,8 @@
-Statement,MWh,Year,Site
-"In 2026 our Dubai warehouse used 1,200 MWh of renewable electricity.",1200,2026,Dubai warehouse
+﻿Report,Site energy statement
+Exported,2027-01-06 11:02 (GST)
+Tool,Energy reporting export v4.2
+
+Record ID,Statement,MWh,Year,Site,Meter,Approved by
+ER-2026-0518,"In 2026 our Dubai warehouse used 1,200 MWh of renewable electricity.",1200,2026,Dubai warehouse,DXB-WH-01,Pending
+
+"Fictional sample document, made for testing ProofPoint. Not a real company report."
