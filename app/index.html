@@ -132,6 +132,15 @@ section[data-view][hidden]{display:none}
           <ul class="attach-list" id="attachList"></ul>
           <div class="attach-status caption" id="attachStatus" role="status" aria-live="polite"></div>
           <div class="attach-pick" id="attachPick" hidden></div>
+        </div>
+        <div class="sweep" id="sweepZone">
+          <div class="sweep-top"><span class="attach-ic" id="sweepIc"></span><div><b data-k="sw1">Or sweep a website</b><div class="caption pp-muted" data-k="sw2" id="sweepHelp">Find the green claims on a company's website, flag risky wording, then check any of them. Quick uses Claude's web search; Deep crawl reads the site page by page and keeps a dated copy of each page.</div></div></div>
+          <div class="sweep-form"><label class="sr-only" for="sweepUrl" data-k="sw3">Website address</label><input class="pp-input" id="sweepUrl" type="url" inputmode="url" placeholder="e.g. example.com/sustainability" aria-describedby="sweepHelp" autocomplete="off">
+            <button type="button" class="pp-btn pp-btn--secondary" id="sweepQuick"><span data-pp-icon="search" data-size="16"></span><span data-k="sw4">Quick sweep</span></button>
+            <button type="button" class="pp-btn pp-btn--secondary" id="sweepDeep"><span data-pp-icon="globe" data-size="16"></span><span data-k="sw5">Deep crawl</span></button></div>
+          <div class="attach-status caption" id="sweepStatus" role="status" aria-live="polite"></div>
+          <div class="sweep-recent" id="sweepRecent" hidden></div>
+          <div class="sweep-out" id="sweepOut" hidden></div>
         </div></div>
       <div class="pp-field"><label data-k="l2" class="pp-label" for="claimed_mwh"><span data-pp-icon="bolt" data-size="16"></span>Claimed <span class="pp-term" data-pp-term="Renewable energy claim">renewable</span> electricity</label>
         <div class="pp-unitwrap"><input class="pp-input pp-input--unit" id="claimed_mwh" inputmode="decimal" aria-describedby="claimed_mwh-h"><span class="pp-unit">MWh</span></div>

@@ -63,6 +63,21 @@ On the sample data the headline claim scores **95.8% (Partly supported)**: 1,150
 4. **n8n.** Import both workflows, connect the Supabase (service role), Anthropic and Microsoft Outlook credentials, and activate.
 5. **Check it.** `node tests/run_tests.js` should print *All tests passed*.
 
+## Website sweep
+
+Instead of attaching a document, you can sweep a company's website for green claims. Enter the address under **Or sweep a website**:
+
+- **Quick sweep** uses Claude's web search from the app. It takes about a minute and links to each page. It only finds pages that search engines have indexed, and it keeps the search excerpt as the dated copy.
+- **Deep crawl** queues the address in Supabase. The n8n workflow `n8n/ProofPoint_website_sweep.json` crawls it within about 2 minutes. The crawler:
+  - stays inside the start page's folder on the same site
+  - obeys robots.txt
+  - pauses between pages and reads up to 50 of them
+  - keeps the full text of each page, dated and with a SHA-256 hash, for the audit trail
+
+Both show a scorecard: every claim found, its page, and risk flags from the wording (vague, absolute, no figures, future pledge). **Check this claim** sends one to the five tests, and the check is linked back to the sweep. Tables: `website_sweeps`, `sweep_pages`, `sweep_claims`.
+
+To test the deep crawl, turn on GitHub Pages for this repository (Settings › Pages › Deploy from a branch › main, `/docs`). Then crawl the fictional site at `https://ibrahimpeerzada1979-art.github.io/proofpoint/sample-site/index.html`. `docs/sample-site/README.md` lists the claims it should find. The crawl code lives in `n8n/sweep/`, and `scripts/build_sweep_workflow.py` rebuilds the workflow from it.
+
 ## Badges
 
 A check earns a badge once a human approves it (demo results get a watermarked "DEMO · SAMPLE DATA" badge for demo day): **Platinum** (100%, Receipts Royalty), **Gold** (95–99%, Gold-Standard Green), **Silver** (85–94%, Mostly Receipts), **Bronze** (70–84%, Green, with Footnotes). Badges download as square or story-size PNGs and post to LinkedIn, X, Facebook, WhatsApp, Telegram, Reddit, Threads, Bluesky and email (Instagram and TikTok via download and copied caption).

@@ -42,6 +42,24 @@ ok(r.line_results.some(l => l.odoo_po === 'P00006' && !l.verified), 'app: P00006
   ok(demo({}).ai_summary === 's' && demo({ claimed_mwh: '900' }).ai_summary === null, 'demo: the written AI summary only shows for the untouched sample');
 }
 
+// 1c. Website sweep: the app and the n8n crawler flag claims the same way, and claims are matched to their pages
+{
+  const appFlags = (() => { const c = {}; vm.createContext(c); vm.runInContext(slice('// Wording checks: keyword', 'const FLAG_AR') + slice('const FUTURE_RE', 'const FLAG_NAME') + '\nthis.f = riskFlags;', c); return c.f; })();
+  const code = read('n8n/sweep/read_claims.js');
+  const pages = [{ url: 'https://x.example/a', title: 'A', text: 'Our operations are 100% green. In 2026 the HQ site used 1,200 MWh of renewable electricity.' }];
+  const claude = { content: [{ type: 'text', text: JSON.stringify({ claims: [
+    { page: 'P1', claim_text: 'Our operations are 100% green.' }, { page: 'P1', claim_text: 'In 2026 the HQ site used 1,200 MWh of renewable electricity.', claimed_mwh: 1200 },
+    { page: 'P1', claim_text: 'We are now a carbon-neutral business.' }, { page: 'P7', claim_text: 'No such page' }, { page: 'P1', claim_text: 'Our operations are 100% green.' }] }) }] };
+  const out = new Function('$input', '$', code)({ first: () => ({ json: claude }) }, () => ({ first: () => ({ json: { sweep_id: 1, pages } }) }))[0].json;
+  ok(out.claims.length === 3, 'sweep: duplicate and unknown-page claims dropped (3 kept)');
+  ok(out.claims[0].verbatim && out.claims[1].verbatim && !out.claims[2].verbatim, 'sweep: word-for-word check marks the invented claim');
+  const samples = ['Our operations are 100% green.', 'By 2030 all our sites will run on 100% renewable electricity.', 'We are now a carbon-neutral business.', 'In 2026 the HQ site used 1,200 MWh of renewable electricity.'];
+  ok(samples.every(s => JSON.stringify(appFlags(s, null)) === JSON.stringify(out.claims.length && new Function('$input', '$', code.replace(/return \[\{ json: \{ sweep_id[\s\S]*$/, 'return riskFlags;'))({ first: () => ({ json: claude }) }, () => ({ first: () => ({ json: { sweep_id: 1, pages } }) }))(s, null))),
+    'sweep: app and n8n give the same risk flags');
+  const bad = new Function('$input', '$', code)({ first: () => ({ json: { error: { message: 'timeout' } } }) }, () => ({ first: () => ({ json: { sweep_id: 1, pages } }) }))[0].json;
+  ok(/could not be reached/.test(bad.error || '') && !bad.claims.length, 'sweep: a failed Claude call is reported, not saved as "no claims"');
+}
+
 // 2. n8n scoring (the "Run five tests" Code node)
 const wf = JSON.parse(read('n8n/ProofPoint_claim_check.json'));
 const node = name => wf.nodes.find(n => n.name === name);

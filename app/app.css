@@ -362,3 +362,24 @@ button.cite:hover,button.cite:focus-visible{background:var(--neon);color:#000;ou
 .receipt-frame .badge-skel{position:absolute;inset:18px}
 #recs:focus{outline:none}
 @media (prefers-reduced-motion:no-preference){.receipt-img{animation:rcpt-print .9s cubic-bezier(.2,.7,.2,1) both}@keyframes rcpt-print{from{clip-path:inset(0 0 100% 0);transform:translateY(-14px) rotate(-1.2deg)}to{clip-path:inset(0 0 0 0)}}}
+
+/* website sweep */
+.sweep{display:grid;gap:10px;margin-top:12px;padding:14px;border-radius:14px;border:1px dashed color-mix(in srgb,var(--neon) 30%,var(--border))}
+.sweep-top{display:flex;gap:12px;align-items:flex-start}
+.sweep-form{display:flex;gap:8px;flex-wrap:wrap}.sweep-form .pp-input{flex:1 1 260px;min-width:0}
+.sweep-recent{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sweep-past{display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border-radius:999px;border:1px solid var(--border);background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.sweep-past:hover,.sweep-past:focus-visible{border-color:var(--neon);outline:none}
+.sweep-out{display:grid;gap:12px}
+.sweep-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.sweep-tally{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px}
+.sweep-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.sweep-item{display:grid;gap:6px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:color-mix(in srgb,var(--panel-raised) 60%,transparent)}
+.sweep-claim{font-size:15px;line-height:1.5}
+.sweep-meta a{color:var(--neon);text-decoration:underline;text-underline-offset:2px}
+.sweep-row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.sweep-flag{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid currentColor}
+.sweep-flag--vague{color:#FFB020}.sweep-flag--absolute{color:#FF6B6B}.sweep-flag--no_figures{color:#C9A0FF}.sweep-flag--future_pledge{color:#6FC3FF}.sweep-flag--none{color:var(--neon)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html[data-pp-theme="light"] .sweep-flag--vague{color:#8A5600}html[data-pp-theme="light"] .sweep-flag--absolute{color:#B3261E}
+html[data-pp-theme="light"] .sweep-flag--no_figures{color:#6B3FB0}html[data-pp-theme="light"] .sweep-flag--future_pledge{color:#1B5E8C}
