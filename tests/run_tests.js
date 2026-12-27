@@ -60,6 +60,28 @@ ok(r.line_results.some(l => l.odoo_po === 'P00006' && !l.verified), 'app: P00006
   ok(/could not be reached/.test(bad.error || '') && !bad.claims.length, 'sweep: a failed Claude call is reported, not saved as "no claims"');
 }
 
+// 1d. Test companies: each scores as designed, gets a plain-words reason, and n8n agrees with the app
+{
+  const c4 = { fmt: ctx.fmt, LANG: 'en', out: null, recs: null };
+  vm.createContext(c4);
+  vm.runInContext('const DEMO_CLAIM = ' + JSON.stringify({ claim_text: '1,200 MWh of renewable electricity at HQ in 2026', claimed_mwh: '1200', reporting_year: '2026', site: 'HQ site, Abu Dhabi', claimant: 'ProofPoint', country: 'United Arab Emirates' }) + ';\nconst DEMO_SUMMARY_EN = "s"; const DEMO_SOURCES = [];\n'
+    + slice('const TESTS', '];\n') + '];\n' + slice('// Wording checks: keyword', '\nasync function') + '\n' + slice('// Sample records shaped like', '\n// ----------') + '\nout = (x) => demoResult({ ...DEMO_CLAIM, ...x }); recs = demoRecords();', c4);
+  const D = JSON.parse(read('data/sample_companies.json'));
+  const expect = { '21': [100, 'Supported', null], '22': [90, 'Partly supported', 'no_cert'], '23': [75, 'Not supported', 'no_cert'], '24': [50, 'Not supported', 'rule_fit'],
+    '25': [40, 'Not supported', 'not_redeemed'], '26': [33.3, 'Not supported', 'match'], '18': [0, 'Not supported', 'beneficiary'] };
+  const wf2 = JSON.parse(read('n8n/ProofPoint_claim_check.json')), rft = wf2.nodes.find(n => n.name === 'Run five tests').parameters.jsCode, R = c4.recs;
+  for (const co of D.companies) {
+    const x = { claim_text: co.claim, claimant: co.name, site: co.site, claimed_mwh: String(co.claimed_mwh) }, r2 = c4.out(x), [score, verdict, why] = expect[co.key];
+    ok(Number(r2.score_pct) === score && r2.verdict === verdict && (why ? r2.diagnosis.some(d => d.code === why) : !r2.diagnosis.length), `company ${co.key} ${co.name}: ${score}%, ${verdict}${why ? ', reason ' + why : ''}`);
+    const m = { 'Claim in (webhook)': [{ body: { ...x, reporting_year: 2026, country: 'United Arab Emirates' } }], 'Odoo: purchase orders': R.orders, 'Odoo: order lines': R.lines, 'Supabase: certificates': R.certs, 'Supabase: meter totals': R.meter, 'Supabase: emissions inventory': [] };
+    const n2 = new Function('$', rft)(nm => ({ all: () => m[nm].map(j => ({ json: j })), first: () => ({ json: m[nm][0] }) }))[0].json;
+    ok(Number(n2.score_pct) === score && JSON.stringify(n2.diagnosis.map(d => d.text)) === JSON.stringify(r2.diagnosis.map(d => d.text)), `n8n agrees for ${co.name}`);
+  }
+  const pp = c4.out({ site: 'HQ, Abu Dhabi' });
+  ok(Number(pp.score_pct) === 95.8, 'site wording "HQ, Abu Dhabi" matches "HQ site, Abu Dhabi"');
+  ok(Number(c4.out({ claimant: 'Marawah Pearl Trading' }).score_pct) === 0, 'the ProofPoint claim made by another company scores 0%');
+}
+
 // 2. n8n scoring (the "Run five tests" Code node)
 const wf = JSON.parse(read('n8n/ProofPoint_claim_check.json'));
 const node = name => wf.nodes.find(n => n.name === name);

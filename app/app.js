@@ -108,6 +108,50 @@ const FLAG_AR = {
   absolute: f => `صياغة مطلقة، لكن ما ثبت هو ${fmt(f.score, 1)}% فقط`
 };
 const flagText = f => typeof f === 'string' ? f : (LANG === 'ar' && f.code && FLAG_AR[f.code] ? FLAG_AR[f.code](f) : f.issue || '');
+// ---- shared scoring helpers (the n8n "Run five tests" node carries an exact copy) ----
+// Names compare without case, spaces or punctuation. Sites also ignore the words "site", "the" and "our" and word order,
+// so "HQ, Abu Dhabi" matches "HQ site, Abu Dhabi". Orders belong to the buyer in Odoo's Source Document; untagged ones to ProofPoint.
+const nameKey = s => String(s || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, '');
+const siteKey = s => String(s || '').toLowerCase().split(/[^a-z0-9\u0600-\u06ff]+/).filter(w => w && !['site', 'the', 'our'].includes(w)).sort().join(' ');
+const buyerOf = o => (o && typeof o.origin === 'string' && o.origin.trim()) || 'ProofPoint';
+const listOf = a => { const u = [...new Set(a.filter(Boolean))]; return u.length < 3 ? u.join(' and ') : u.slice(0, -1).join(', ') + ' and ' + u[u.length - 1]; };
+// Why a check scored what it did, in plain words: one entry per kind of problem.
+function diagnose(claim, line_results, byRef, meterOk) {
+  const out = [], who = claim.claimant || 'ProofPoint', yr = Number(claim.reporting_year);
+  if (!line_results.length) out.push({ code: 'no_orders', claimant: who, text: `No renewable electricity orders for ${who} were found in Odoo.` });
+  const all = line_results.flatMap(l => (byRef[l.vendor_ref] || []).map(c => ({ ...c, po: l.odoo_po, qty: l.mwh })));
+  const add = (code, items, text, extra = {}) => { if (items.length) out.push({ code, ...extra, text }); };
+  const noCert = line_results.filter(l => !(l.certificates || []).length);
+  add('no_cert', noCert, `${listOf(noCert.map(l => `${l.odoo_po} (${l.vendor_ref || 'no reference'}, ${l.mwh} MWh)`))} ${noCert.length === 1 ? 'has' : 'have'} no certificate.`, { orders: noCert.map(l => l.odoo_po) });
+  const owner = all.filter(c => nameKey(c.beneficiary) !== nameKey(who));
+  add('beneficiary', owner, `The certificates for ${listOf(owner.map(c => c.linked_vendor_ref))} are registered to ${listOf(owner.map(c => c.beneficiary))}, not ${who}.`, { owners: [...new Set(owner.map(c => c.beneficiary))], claimant: who });
+  const site = all.filter(c => siteKey(c.consumption_site) !== siteKey(claim.site));
+  add('site', site, `The certificates cover ${listOf(site.map(c => c.consumption_site))}, not ${claim.site || 'the site claimed'}.`, { sites: [...new Set(site.map(c => c.consumption_site))], site: claim.site });
+  const yrs = all.filter(c => new Date(c.production_start).getUTCFullYear() !== yr || new Date(c.production_end).getUTCFullYear() !== yr);
+  add('year', yrs, `The certificates are for ${listOf(yrs.map(c => String(new Date(c.production_start).getUTCFullYear())))}, not ${yr || 'the year claimed'}.`, { years: [...new Set(yrs.map(c => new Date(c.production_start).getUTCFullYear()))], year: yr });
+  const unred = all.filter(c => c.status !== 'Redeemed');
+  add('not_redeemed', unred, `${listOf(unred.map(c => c.certificate_id))} ${unred.length === 1 ? 'is' : 'are'} still ${listOf(unred.map(c => (c.status || 'not redeemed').toLowerCase()))}, not redeemed, so it could still be sold to someone else.`, { certs: unred.map(c => c.certificate_id) });
+  const rules = all.filter(c => !['Solar PV', 'Wind', 'Hydro'].includes(c.technology) || c.generator_country !== claim.country);
+  add('rule_fit', rules, `${listOf(rules.map(c => `${c.certificate_id} (${c.technology}, ${c.generator_country})`))} ${rules.length === 1 ? "doesn't" : "don't"} meet the rules: only solar, wind or hydro generated in ${/^united /i.test(claim.country || '') ? 'the ' : ''}${claim.country || 'the claim country'} counts.`, { certs: rules.map(c => c.certificate_id), country: claim.country });
+  const short = line_results.filter(l => (l.certificates || []).length && Math.abs(Number(l.certificate_mwh) - Number(l.mwh)) >= 0.001);
+  add('match', short, `${listOf(short.map(l => `${l.odoo_po} is for ${l.mwh} MWh but its certificates cover ${l.certificate_mwh} MWh`))}.`, { orders: short.map(l => l.odoo_po) });
+  const meter = all.filter(c => !meterOk(c));
+  add('meter', meter, `The solar meter recorded less than ${listOf(meter.map(c => c.certificate_id))} ${meter.length === 1 ? 'claims' : 'claim'} for the quarter.`, { certs: meter.map(c => c.certificate_id) });
+  return out;
+}
+// ---- end shared scoring helpers ----
+const DIAG_AR = {
+  no_orders: d => `لم يُعثر في Odoo على أوامر شراء كهرباء متجددة لـ ${d.claimant}.`,
+  no_cert: d => `${(d.orders || []).join('، ')} بلا شهادة.`,
+  beneficiary: d => `الشهادات مسجّلة باسم ${(d.owners || []).join('، ')}، لا باسم ${d.claimant}.`,
+  site: d => `الشهادات تغطي ${(d.sites || []).join('، ')}، لا ${d.site || 'الموقع المُطالَب به'}.`,
+  year: d => `الشهادات لعام ${(d.years || []).join('، ')}، لا ${d.year || 'السنة المُطالَب بها'}.`,
+  not_redeemed: d => `${(d.certs || []).join('، ')} لم تُسترد بعد، لذا قد تُباع لجهة أخرى.`,
+  rule_fit: d => `${(d.certs || []).join('، ')} لا تستوفي القواعد: تُحتسب الطاقة الشمسية أو الرياح أو المائية المولَّدة في ${d.country || 'بلد الادعاء'} فقط.`,
+  match: d => `${(d.orders || []).join('، ')}: كمية الشهادات لا تطابق كمية أمر الشراء.`,
+  meter: d => `سجّل عدّاد الطاقة الشمسية أقل مما تطالب به ${(d.certs || []).join('، ')} في الربع.`
+};
+const diagText = d => (LANG === 'ar' && DIAG_AR[d.code] ? DIAG_AR[d.code](d) : d.text) || '';
 function runTests(claim, orders, lines, certs, meterQ, inv) {
   const m2o = v => Array.isArray(v) ? v : [v, String(v)];
   const orderById = Object.fromEntries(orders.map(o => [o.id, o]));
@@ -115,7 +159,7 @@ function runTests(claim, orders, lines, certs, meterQ, inv) {
   const qOf = d => Math.floor(new Date(d).getUTCMonth() / 3) + 1;
   const serialNo = s => Number(String(s).split('-').pop());
   const renew = lines.filter(l => /PP-EL-(SOLAR|GREEN)/.test(m2o(l.product_id)[1]))
-    .map(l => ({ line: l, order: orderById[m2o(l.order_id)[0]] })).filter(x => x.order && x.order.state === 'purchase');
+    .map(l => ({ line: l, order: orderById[m2o(l.order_id)[0]] })).filter(x => x.order && x.order.state === 'purchase' && nameKey(buyerOf(x.order)) === nameKey(claim.claimant || 'ProofPoint'));
   const sorted = [...certs].sort((a, b) => serialNo(a.serial_from) - serialNo(b.serial_from));
   const overlaps = new Set();
   for (let i = 1; i < sorted.length; i++) if (serialNo(sorted[i].serial_from) <= serialNo(sorted[i - 1].serial_to)) { overlaps.add(sorted[i].certificate_id); overlaps.add(sorted[i - 1].certificate_id); }
@@ -128,8 +172,8 @@ function runTests(claim, orders, lines, certs, meterQ, inv) {
     const t = {
       provenance: has && cs.every(c => c.registry && c.issuer && c.certificate_id && c.evidence_file),
       match: has && Math.abs(certMwh - qty) < 0.001,
-      coverage: has && cs.every(c => c.consumption_site === claim.site && year(c.production_start) === claim.reporting_year && year(c.production_end) === claim.reporting_year && pv(qOf(c.production_start)) + 0.001 >= Number(c.mwh)),
-      no_double_counting: has && cs.every(c => c.status === 'Redeemed' && c.beneficiary === claim.claimant && !overlaps.has(c.certificate_id)),
+      coverage: has && cs.every(c => siteKey(c.consumption_site) === siteKey(claim.site) && year(c.production_start) === claim.reporting_year && year(c.production_end) === claim.reporting_year && pv(qOf(c.production_start)) + 0.001 >= Number(c.mwh)),
+      no_double_counting: has && cs.every(c => c.status === 'Redeemed' && nameKey(c.beneficiary) === nameKey(claim.claimant || 'ProofPoint') && !overlaps.has(c.certificate_id)),
       rule_fit: has && cs.every(c => ALLOWED.includes(c.technology) && c.generator_country === claim.country)
     };
     const ok = Object.values(t).every(Boolean);
@@ -152,7 +196,9 @@ function runTests(claim, orders, lines, certs, meterQ, inv) {
   if (mismatch) flags.push({ code: 'mismatch', claimed: claim.claimed_mwh, bought, issue: `Claimed ${fmt(claim.claimed_mwh)} MWh but renewable purchases total ${fmt(bought)} MWh` });
   if (vague) flags.push({ code: 'vague', issue: 'Vague green wording: name the technology, volume and year instead' });
   if (absolute && score < 100) flags.push({ code: 'absolute', score, issue: `Absolute wording, but only ${fmt(score, 1)}% is proven` });
-  return { ...claim, verified_mwh: verified, score_pct: score, verdict, test_results, line_results, governance_flags: flags };
+  const byRef = {}; certs.forEach(c => { (byRef[c.linked_vendor_ref] = byRef[c.linked_vendor_ref] || []).push(c); });
+  const diagnosis = score < 100 ? diagnose(claim, line_results, byRef, c => pv(qOf(c.production_start)) + 0.001 >= Number(c.mwh)) : [];
+  return { ...claim, verified_mwh: verified, score_pct: score, verdict, test_results, line_results, governance_flags: flags, diagnosis };
 }
 
 // ---------- RAG: find the passages in the evidence library that bear on this check ----------
@@ -203,12 +249,12 @@ async function explain(r, passages = []) {
 async function save(r) {
   const row = { claim_text: r.claim_text, claimant: r.claimant, site: r.site, reporting_year: r.reporting_year, claimed_mwh: r.claimed_mwh, verified_mwh: r.verified_mwh,
     score_pct: r.score_pct, verdict: r.verdict, test_results: r.test_results, line_results: r.line_results, governance_flags: r.governance_flags,
-    ai_summary: r.ai_summary, ai_recommended_wording: r.ai_recommended_wording, ai_model: r.ai_model, ai_sources: r.ai_sources || [], claim_attachments: r.claim_attachments || [], email_to: r.email_to || [], email_status: r.email_status || 'not_requested' };
+    ai_summary: r.ai_summary, ai_recommended_wording: r.ai_recommended_wording, ai_model: r.ai_model, ai_sources: r.ai_sources || [], claim_attachments: r.claim_attachments || [], email_to: r.email_to || [], email_status: r.email_status || 'not_requested', diagnosis: r.diagnosis || [] };
   const json = JSON.stringify(row);
   let tag = 'pp'; while (json.includes('$' + tag + '$')) tag += 'x';
-  const rows = await sql(`insert into public.claim_checks (claim_text, claimant, site, reporting_year, claimed_mwh, verified_mwh, score_pct, verdict, test_results, line_results, governance_flags, ai_summary, ai_recommended_wording, ai_model, ai_sources, claim_attachments, email_to, email_status)
-select claim_text, claimant, site, reporting_year, claimed_mwh, verified_mwh, score_pct, verdict, test_results, line_results, governance_flags, ai_summary, ai_recommended_wording, ai_model, ai_sources, claim_attachments, email_to, email_status
-from jsonb_to_record($${tag}$${json}$${tag}$::jsonb) as x(claim_text text, claimant text, site text, reporting_year int, claimed_mwh numeric, verified_mwh numeric, score_pct numeric, verdict text, test_results jsonb, line_results jsonb, governance_flags jsonb, ai_summary text, ai_recommended_wording text, ai_model text, ai_sources jsonb, claim_attachments jsonb, email_to text[], email_status text)
+  const rows = await sql(`insert into public.claim_checks (claim_text, claimant, site, reporting_year, claimed_mwh, verified_mwh, score_pct, verdict, test_results, line_results, governance_flags, ai_summary, ai_recommended_wording, ai_model, ai_sources, claim_attachments, email_to, email_status, diagnosis)
+select claim_text, claimant, site, reporting_year, claimed_mwh, verified_mwh, score_pct, verdict, test_results, line_results, governance_flags, ai_summary, ai_recommended_wording, ai_model, ai_sources, claim_attachments, email_to, email_status, diagnosis
+from jsonb_to_record($${tag}$${json}$${tag}$::jsonb) as x(claim_text text, claimant text, site text, reporting_year int, claimed_mwh numeric, verified_mwh numeric, score_pct numeric, verdict text, test_results jsonb, line_results jsonb, governance_flags jsonb, ai_summary text, ai_recommended_wording text, ai_model text, ai_sources jsonb, claim_attachments jsonb, email_to text[], email_status text, diagnosis jsonb)
 returning id, created_at, review_status;`);
   if (rows[0] && sweepPick) { const sc = sweepPick; sweepPick = null; try { await sql(`update public.sweep_claims set check_id = ${Number(rows[0].id)} where id = ${Number(sc)};`); } catch (e) { /* the check is saved either way */ } }
   return rows[0] || null;
@@ -738,6 +784,7 @@ const DEMO_SOURCES = [
   { id: 'S2', doc_id: 'DEMO-OAP-ISO14001-2026-SA1', title: 'ISO 14001 surveillance audit report, 2026', section: 'OFI-1', source_file: 'third-party/DEMO-OAP-ISO14001-2026-SA1.pdf', quote: 'are recorded as renewable in the energy register without a check for supporting certificates' },
   { id: 'S3', doc_id: 'DEMO-IREC-AE-SFS1-2026Q1', title: 'Certificate redemption statement DEMO-IREC-AE-SFS1-2026Q1', section: 'Statement', source_file: 'certificates/DEMO-IREC-AE-SFS1-2026Q1.pdf', quote: 'Redeemed certificates are cancelled in the registry and cannot be transferred or claimed again.' }];
 // Sample records shaped like the live Odoo and Supabase rows, so demo mode runs the same five tests.
+const SAMPLE_COMPANIES = {"vendors":{"solar":"Sunfield Solar PPA LLC","green":"Gulf Green Power Trading FZE","wind":"Hajar Wind Power LLC"},"companies":[{"name":"Qasr Al Sahel Holdings","site":"Qasr Tower, Abu Dhabi","orders":[{"ref":"QSH-PPA-2026-Q1","vendor":"solar","product":"PP-EL-SOLAR","mwh":250,"cert":{"q":1,"mwh":250,"from":10001,"to":10250}},{"ref":"QSH-PPA-2026-Q2","vendor":"solar","product":"PP-EL-SOLAR","mwh":250,"cert":{"q":2,"mwh":250,"from":10251,"to":10500}}]},{"name":"Saffron Dune Logistics","site":"Saffron Dune depot, Al Ain","orders":[{"ref":"SDL-PPA-2026-Q1","vendor":"solar","product":"PP-EL-SOLAR","mwh":225,"cert":{"q":1,"mwh":225,"from":11001,"to":11225}},{"ref":"SDL-PPA-2026-Q3","vendor":"solar","product":"PP-EL-SOLAR","mwh":225,"cert":{"q":3,"mwh":225,"from":11226,"to":11450}},{"ref":"SDL-GT-2026-07","vendor":"green","product":"PP-EL-GREEN","mwh":50}]},{"name":"Liwa Palm Offices","site":"Liwa Palm offices, Abu Dhabi","orders":[{"ref":"LPO-PPA-2026-Q2","vendor":"solar","product":"PP-EL-SOLAR","mwh":150,"cert":{"q":2,"mwh":150,"from":12001,"to":12150}},{"ref":"LPO-PPA-2026-Q4","vendor":"solar","product":"PP-EL-SOLAR","mwh":150,"cert":{"q":4,"mwh":150,"from":12151,"to":12300}},{"ref":"LPO-GT-2026-11","vendor":"green","product":"PP-EL-GREEN","mwh":100}]},{"name":"Corniche Atlas Group","site":"Corniche Atlas HQ, Abu Dhabi","orders":[{"ref":"CAG-PPA-2026-Q1","vendor":"solar","product":"PP-EL-SOLAR","mwh":200,"cert":{"q":1,"mwh":200,"from":13001,"to":13200}},{"ref":"CAG-WND-2026-Q2","vendor":"wind","product":"PP-EL-GREEN","mwh":200,"cert":{"q":2,"mwh":200,"from":13201,"to":13400,"technology":"Wind","country":"Oman"}}]},{"name":"Sila Bay Industries","site":"Sila Bay plant, Al Sila","orders":[{"ref":"SBI-PPA-2026-Q1","vendor":"solar","product":"PP-EL-SOLAR","mwh":240,"cert":{"q":1,"mwh":240,"from":14001,"to":14240,"status":"Active"}},{"ref":"SBI-PPA-2026-Q3","vendor":"solar","product":"PP-EL-SOLAR","mwh":160,"cert":{"q":3,"mwh":160,"from":14241,"to":14400}}]},{"name":"Hafeet Ridge Trading","site":"Hafeet Ridge store, Al Ain","orders":[{"ref":"HRT-PPA-2026-Q2","vendor":"solar","product":"PP-EL-SOLAR","mwh":200,"cert":{"q":2,"mwh":180,"from":15001,"to":15180}},{"ref":"HRT-PPA-2026-Q4","vendor":"solar","product":"PP-EL-SOLAR","mwh":100,"cert":{"q":4,"mwh":100,"from":15181,"to":15280}}]},{"name":"Marawah Pearl Trading","site":"HQ site, Abu Dhabi","orders":[{"ref":"PPA-SUN-2026-Q1","vendor":"solar","product":"PP-EL-SOLAR","mwh":300}]}]};
 function demoRecords() {
   const Q = [[300, 1, 300, '01-01', '03-31'], [300, 301, 600, '04-01', '06-30'], [300, 601, 900, '07-01', '09-30'], [250, 901, 1150, '10-01', '12-31']];
   const orders = [2, 3, 4, 5, 6].map(n => ({ id: n, name: 'P0000' + n, state: 'purchase',
@@ -752,6 +799,22 @@ function demoRecords() {
     beneficiary: DEMO_CLAIM.claimant, consumption_site: DEMO_CLAIM.site, status: 'Redeemed',
     linked_vendor_ref: 'PPA-SUN-2026-Q' + (i + 1), evidence_file: id + '.pdf' }; });
   const meter = Q.map(([mwh], i) => ({ meter_type: 'PV generation feed', yr: 2026, qtr: i + 1, mwh }));
+  // The invented test companies: the same orders and certificates as in Odoo and Supabase (data/sample_companies.json)
+  const QD = { 1: ['01-01', '03-31'], 2: ['04-01', '06-30'], 3: ['07-01', '09-30'], 4: ['10-01', '12-31'] }, PROD = { 'PP-EL-SOLAR': '[PP-EL-SOLAR] Solar PPA electricity (MWh)', 'PP-EL-GREEN': '[PP-EL-GREEN] Green tariff electricity (MWh)' };
+  let id = 200;
+  SAMPLE_COMPANIES.companies.forEach(co => {
+    const abbr = co.name.split(' ').map(w => w[0]).join('').slice(0, 3).toUpperCase();
+    co.orders.forEach(o => {
+      const oid = ++id;
+      orders.push({ id: oid, name: 'P' + String(oid).padStart(5, '0'), state: 'purchase', origin: co.name, partner_id: [oid, SAMPLE_COMPANIES.vendors[o.vendor]], partner_ref: o.ref });
+      lines.push({ order_id: [oid, 'P' + String(oid).padStart(5, '0')], product_id: [1, PROD[o.product]], product_qty: o.mwh });
+      const ct = o.cert; if (!ct) return;
+      const cid = `DEMO-IREC-AE-${abbr}-2026Q${ct.q}`, pad = n => String(n).padStart(6, '0');
+      certs.push({ certificate_id: cid, registry: 'Demo I-REC style registry (fictional)', issuer: 'Demo Issuer (fictional)', serial_from: `${abbr}-2026-${pad(ct.from)}`, serial_to: `${abbr}-2026-${pad(ct.to)}`,
+        mwh: ct.mwh, technology: ct.technology || 'Solar PV', generator_country: ct.country || 'United Arab Emirates', production_start: '2026-' + QD[ct.q][0], production_end: '2026-' + QD[ct.q][1],
+        beneficiary: co.name, consumption_site: co.site, status: ct.status || 'Redeemed', linked_vendor_ref: o.ref, evidence_file: cid + '.pdf' });
+    });
+  });
   return { orders, lines, certs, meter };
 }
 // The written AI summary and sources only fit the untouched sample claim.
@@ -827,6 +890,8 @@ function renderResult(r, opts = {}) {
         <td><button class="pp-iconbtn" aria-expanded="false" aria-controls="d${i}" aria-label="Show tests for ${esc(l.odoo_po)}">${I('chevron', { size: 18 })}</button></td></tr>
         <tr class="pp-row-detail" id="d${i}" hidden data-fail="${TESTS.filter(([k]) => !(l.tests && l.tests[k])).map(([k]) => k).join(' ')}"><td colspan="8"><div style="display:grid;gap:10px"><div class="pp-chiprow">${chips}</div><div class="pp-chiprow">${files}</div></div></td></tr>`;
     }).join('')}</tbody></table></section>`;
+  const diag = asObj(r.diagnosis || []);
+  if (Array.isArray(diag) && diag.length && pct < 100) h += `<aside class="pp-callout why-score" role="note">${I('info', { size: 22 })}<div><h4>${L('Why this score')}</h4><ul>${diag.map(d => `<li>${esc(diagText(d))}</li>`).join('')}</ul></div></aside>`;
   const DEMO_AR = { s: 'أربعة من خمسة بنود أوامر شراء (من P00002 إلى P00005، بإجمالي 1,150 MWh) مدعومة بشهادات I-REC مُستردّة (من DEMO-IREC-AE-SFS1-2026Q1 إلى Q4) ضمن اتفاقية شراء الطاقة الشمسية مع Sunfield، وتجتاز الاختبارات الخمسة كلها. أما P00006 (GGP-SPOT-0917، 50 MWh تعرفة خضراء) فلا شهادة له، لذا لا يمكن احتسابه ضمن ادعاء الطاقة المتجددة. وقد توصّل مزوّد التأكيد المستقل إلى النتيجة نفسها [S1]، ونبّه مدقق ISO 14001 إلى تسجيل التعرفات الخضراء على أنها متجددة دون شهادات [S2]. والشهادات المُستردّة لا يمكن المطالبة بها مرة أخرى [S3].', w: 'في عام 2026، طوبقت 1,150 MWh من الكهرباء المستخدمة في موقع المقر الرئيسي في أبوظبي بشهادات سمات طاقة شمسية مُستردّة.' };
   if (r.demo && r.ai_summary) { r = { ...r, ai_summary: LANG === 'ar' ? DEMO_AR.s : DEMO_SUMMARY_EN, ai_sources: DEMO_SOURCES, ai_recommended_wording: LANG === 'ar' ? DEMO_AR.w : demoResult(r).ai_recommended_wording }; }
   const srcs = asObj(r.ai_sources || []), srcIds = new Set(srcs.map(x => x.id));
@@ -891,8 +956,10 @@ async function check(claim, forceDemo) {
   try {
     step(0);
     const [orders, lines] = await Promise.all([
-      odoo('purchase.order', [['state', '=', 'purchase']], ['name', 'partner_id', 'partner_ref', 'state']),
-      odoo('purchase.order.line', [], ['order_id', 'product_id', 'name', 'product_qty', 'state'])]);
+      // Only this claimant's orders (Source Document = buyer; untagged = ProofPoint) and only electricity lines,
+      // so the connector's answers stay small however many companies share the Odoo instance.
+      odoo('purchase.order', [['state', '=', 'purchase'], ...(nameKey(claim.claimant || 'ProofPoint') === 'proofpoint' ? ['|', ['origin', '=', false], ['origin', 'ilike', 'proofpoint']] : [['origin', 'ilike', String(claim.claimant).trim()]])], ['name', 'partner_id', 'partner_ref', 'state', 'origin']),
+      odoo('purchase.order.line', [['product_id.default_code', 'in', ['PP-EL-SOLAR', 'PP-EL-GREEN']]], ['order_id', 'product_id', 'product_qty', 'state'])]);
     step(1); const certs = await sql('select certificate_id, registry, issuer, serial_from, serial_to, mwh, technology, generator_country, production_start, production_end, beneficiary, consumption_site, status, linked_vendor_ref, evidence_file from public.certificates;');
     step(2); const meterQ = await sql('select meter_id, meter_type, yr, qtr, mwh from public.meter_totals_quarterly;');
     step(3); const inv = await sql('select line_id, scope2_method, evidence_certificates, kgco2e_per_unit from public.emissions_inventory_calc;');

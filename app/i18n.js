@@ -195,6 +195,7 @@ window.PP_AR = {
 };
 window.PP_AR.static.logotip = "ثِق، لكن تحقّق. وتحقّق أكثر.";
 window.PP_AR.phr = {
+  "Why this score": "لماذا هذه النتيجة",
   "Or sweep a website": "أو امسح موقعًا إلكترونيًا",
   "Website address": "عنوان الموقع",
   "Quick sweep": "مسح سريع",

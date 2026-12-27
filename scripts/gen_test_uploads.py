@@ -199,23 +199,23 @@ def non_energy_table(year):
                       [52 * mm, 24 * mm, 22 * mm, 30 * mm, 30 * mm])
 
 
-def energy_story(year, claim):
+def energy_story(year, claim, total='1,200 MWh', quarters=(300, 300, 300, 300), deliveries='4 of 4'):
     return [Paragraph('CHAPTER 3', ST['kicker']), Paragraph('Energy and climate', ST['h1']),
             Paragraph(f'Electricity is the largest source of emissions in our operations. In {year} we continued to buy power from '
                       'contracted solar generation and to report Scope 2 emissions using both the location-based and market-based methods.', ST['lead']),
             Paragraph('Renewable electricity', ST['h2']), Paragraph(claim, ST['body']), Spacer(0, 6),
-            tiles([('1,200 MWh', 'Electricity bought under renewable contracts'), ('4 of 4', 'Quarterly deliveries received'),
+            tiles([(total, 'Electricity bought under renewable contracts'), (deliveries, 'Quarterly deliveries received'),
                    ('2 methods', 'Scope 2 reported location- and market-based')]), Spacer(0, 12),
-            bar_chart(f'Renewable electricity bought by quarter, {year}', ['Q1', 'Q2', 'Q3', 'Q4'], [300, 300, 300, 300], 'MWh'),
+            bar_chart(f'Renewable electricity bought by quarter, {year}', ['Q1', 'Q2', 'Q3', 'Q4'], list(quarters), 'MWh'),
             Spacer(0, 6), Paragraph('How we account for it', ST['h2']),
             Paragraph('Contracted volumes are taken from purchase orders and supplier statements. Energy attribute certificates are redeemed '
                       'on our behalf at the end of each quarter, and meter readings are reconciled against invoiced volumes.', ST['body']),
             Paragraph('Figures are rounded to the nearest MWh. Prior-year comparatives are restated where the boundary changed.', ST['small'])]
 
 
-def energy_report(name, year, claim, extra_canvas=None):
+def energy_report(name, year, claim, extra_canvas=None, **kpis):
     """Cover, the energy chapter with the claim, then a data appendix."""
-    story = energy_story(year, claim) + [
+    story = energy_story(year, claim, **kpis) + [
         PageBreak(), Paragraph('APPENDIX', ST['kicker']), Paragraph('Performance data', ST['h1']),
         Paragraph('Other environmental and social indicators for the reporting year. Energy indicators are reported in Chapter 3.', ST['body']),
         Spacer(0, 4), non_energy_table(year), Spacer(0, 14), Paragraph('Basis of preparation', ST['h2']),
@@ -336,7 +336,7 @@ def solar_field(d, W, top, H, scale):
             d.line([(poly[3][0], y0 + ph + 2 * scale), (poly[3][0], min(H, y0 + ph + 16 * scale))], fill=(90, 90, 96), width=max(2, int(2 * scale)))
 
 
-def advert():
+def advert(headline='Our Abu Dhabi office ran on 100% renewable electricity in 2026.', sub=f'{SITE}  ·  1,200 MWh', name='04_absolute_100pct_renewable_advert.png'):
     S = 2; W, H = 1080 * S, 1350 * S
     t = np.linspace(0, 1, H)[:, None]
     top, mid, low = np.array([24, 70, 120]), np.array([238, 154, 88]), np.array([250, 214, 150])
@@ -348,20 +348,22 @@ def advert():
     d.rectangle((0, 0, W, 330 * S), fill=hexrgb(TEAL))
     logo_img(d, 70 * S, 60 * S, 70 * S, (237, 237, 233), hexrgb(TEAL))
     d.text((152 * S, 78 * S), ORG, font=pil_font(True, 38 * S), fill=(237, 237, 233))
-    f = pil_font(True, 60 * S, serif=True); y = 160 * S
-    for ln in wrap(d, 'Our Abu Dhabi office ran on 100% renewable electricity in 2026.', f, W - 140 * S)[:3]:
-        d.text((70 * S, y), ln, font=f, fill=(255, 255, 255)); y += 70 * S
+    size = 60
+    while size > 30 and len(wrap(d, headline, pil_font(True, size * S, serif=True), W - 140 * S)) > 2: size -= 2
+    f = pil_font(True, size * S, serif=True); y = 160 * S + (60 - size) * S
+    for ln in wrap(d, headline, f, W - 140 * S):
+        d.text((70 * S, y), ln, font=f, fill=(255, 255, 255)); y += int(size * 1.17) * S
     d.rectangle((0, 330 * S, W, 410 * S), fill=hexrgb(LEAF))
-    d.text((70 * S, 348 * S), f'{SITE}  ·  1,200 MWh', font=pil_font(True, 36 * S), fill=(255, 255, 255))
+    d.text((70 * S, 348 * S), sub, font=pil_font(True, 36 * S), fill=(255, 255, 255))
     d.rounded_rectangle((70 * S, H - 200 * S, 520 * S, H - 120 * S), radius=40 * S, fill=hexrgb(TEAL))
     d.text((295 * S, H - 160 * S), 'See our 2026 report', font=pil_font(True, 32 * S), fill=(255, 255, 255), anchor='mm')
     d.rectangle((0, H - 92 * S, W, H), fill=hexrgb(TEAL))
     d.text((70 * S, H - 72 * S), 'Based on contracted volumes for the 2026 reporting year.', font=pil_font(False, 17 * S), fill=(200, 225, 210))
     d.text((70 * S, H - 44 * S), SMALL_PRINT, font=pil_font(False, 17 * S), fill=(200, 225, 210))
-    im.resize((1080, 1350), Image.LANCZOS).save(os.path.join(OUT, '04_absolute_100pct_renewable_advert.png'))
+    im.resize((1080, 1350), Image.LANCZOS).save(os.path.join(OUT, name))
 
 
-def social_post():
+def social_post(text='100% green. Our HQ is now eco-friendly and planet-friendly!', sub=f'{SITE}, 2026, 1,200 MWh', name='05_vague_100pct_green_post.png'):
     S = 2; W, H = 1080 * S, 1350 * S
     im = Image.new('RGB', (W, H), (236, 238, 240)); d = ImageDraw.Draw(im)
     x0, y0, x1, y1 = 60 * S, 70 * S, W - 60 * S, H - 70 * S
@@ -370,9 +372,9 @@ def social_post():
     d.text((x0 + 165 * S, y0 + 52 * S), ORG, font=pil_font(True, 36 * S), fill=(25, 25, 25))
     d.text((x0 + 165 * S, y0 + 98 * S), 'Sustainability team  ·  2h  ·  Abu Dhabi', font=pil_font(False, 26 * S), fill=(110, 112, 118))
     f = pil_font(True, 50 * S); y = y0 + 190 * S
-    for ln in wrap(d, '100% green. Our HQ is now eco-friendly and planet-friendly!', f, x1 - x0 - 80 * S):
+    for ln in wrap(d, text, f, x1 - x0 - 80 * S):
         d.text((x0 + 40 * S, y), ln, font=f, fill=(25, 25, 25)); y += 62 * S
-    d.text((x0 + 40 * S, y + 6 * S), f'{SITE}, 2026, 1,200 MWh', font=pil_font(False, 30 * S), fill=(70, 72, 78))
+    d.text((x0 + 40 * S, y + 6 * S), sub, font=pil_font(False, 30 * S), fill=(70, 72, 78))
     iy0, iy1 = y + 70 * S, y1 - 150 * S
     d.rectangle((x0, iy0, x1, iy1), fill=(178, 214, 236))
     d.rectangle((x0, iy1 - 120 * S, x1, iy1), fill=(120, 170, 96))
@@ -392,7 +394,7 @@ def social_post():
     d.ellipse((x0 + 40 * S, fy, x0 + 76 * S, fy + 36 * S), fill=hexrgb(LEAF))
     d.text((x0 + 92 * S, fy + 2 * S), '128   ·   14 comments   ·   9 reposts', font=pil_font(False, 28 * S), fill=(110, 112, 118))
     d.text((x0 + 40 * S, y1 - 52 * S), SMALL_PRINT, font=pil_font(False, 18 * S), fill=(150, 152, 158))
-    im.resize((1080, 1350), Image.LANCZOS).save(os.path.join(OUT, '05_vague_100pct_green_post.png'))
+    im.resize((1080, 1350), Image.LANCZOS).save(os.path.join(OUT, name))
 
 
 set_org('PP'); advert()
@@ -511,5 +513,45 @@ dd.add_heading('About ' + ORG, 2); dd.add_paragraph(f'{ORG} is a fictional organ
 dd.add_heading('Media contact', 2); dd.add_paragraph('Communications team · media@example.com')
 sr = dd.add_paragraph().add_run(SMALL_PRINT); sr.font.size = Pt(8); sr.italic = True
 dd.save(os.path.join(OUT, '15_unsupported_word.docx'))
+
+# ---------------------------------------------------------------- second set: invented companies with their own evidence
+# Each company's orders and certificates are in Odoo and Supabase (data/sample_companies.json), so these score as designed.
+import json as _json
+SC = {c['key']: c for c in _json.load(open(os.path.join(os.path.dirname(__file__), '..', 'data', 'sample_companies.json')))['companies']}
+def kpis(c):
+    q = [0, 0, 0, 0]
+    for o in c['orders']:
+        if o.get('cert'): q[o['cert']['q'] - 1] += o['mwh']
+    return dict(total=f"{c['claimed_mwh']:,} MWh", quarters=q, deliveries=f"{sum(1 for x in q if x)} of 4")
+COMPANIES.update({'21': (SC['21']['name'], '#0B3B3C', '#2E9E6A'), '22': (SC['22']['name'], '#5A2E0E', '#D98E04'), '23': (SC['23']['name'], '#24452F', '#7BB661'),
+                  '24': (SC['24']['name'], '#2B2D42', '#C8553D'), '25': (SC['25']['name'], '#153B50', '#2A9D8F'), '26': (SC['26']['name'], '#3D2C5A', '#9B72CF')})
+
+# 21 Qasr Al Sahel Holdings: every order backed (100%, Platinum after approval). Annual report PDF.
+set_org('21'); c = SC['21']
+energy_report('21_qasr_al_sahel_platinum.pdf', 2026, c['claim'], **kpis(c))
+
+# 22 Saffron Dune Logistics: 90% (Silver). Excel data pack.
+set_org('22'); c = SC['22']
+styled_book('22_saffron_dune_silver.xlsx', 'ESG data pack 2026', [
+    ('Energy KPIs', KPI_HDR, [['Renewable electricity', c['claim'], c['claimed_mwh'], 'MWh', 2026, c['site'], 'Logistics energy lead', 'Final']], W8, {2: '#,##0'})],
+    cover_rows=[('Prepared by', 'Sustainability team'), ('Reporting year', 2026)])
+
+# 23 Liwa Palm Offices: 75% (Bronze). Social media post image.
+set_org('23'); c = SC['23']
+social_post(c['claim'], f"{c['site']}, 2026, {c['claimed_mwh']} MWh", '23_liwa_palm_bronze_post.png')
+
+# 24 Corniche Atlas Group: wind certificate from Oman fails the rule-fit test (50%). Annual report PDF.
+set_org('24'); c = SC['24']
+energy_report('24_corniche_atlas_rule_fit.pdf', 2026, c['claim'], **kpis(c))
+
+# 25 Sila Bay Industries: a certificate still active, not redeemed (40%). CSV export.
+set_org('25'); c = SC['25']
+ems_csv('25_sila_bay_not_redeemed.csv', [['Report', 'Annual renewable electricity statement'], ['Exported', '2027-01-07 10:20 (GST)'], ['Tool', 'Energy reporting export v4.2']],
+        ['Record ID', 'Statement', 'MWh', 'Year', 'Site', 'Organisation', 'Approved by'],
+        [['ER-2026-0733', c['claim'], c['claimed_mwh'], 2026, c['site'], c['name'], 'Pending']])
+
+# 26 Hafeet Ridge Trading: an order larger than its certificates fails the match test (33.3%). Advert image.
+set_org('26'); c = SC['26']
+advert(c['claim'], f"{c['site']}  ·  {c['claimed_mwh']} MWh", '26_hafeet_ridge_match.png')
 
 print('\n'.join(sorted(f for f in os.listdir(OUT) if f != 'TEST_PLAN.md')))
