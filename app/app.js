@@ -533,7 +533,7 @@ const RECEIPT_COPY = {
   keep: ['Keep this receipt. Bring the proof back', 'for a free upgrade.'],
   staff: 'Cashier: the maths · Jokes: the AI · Sign-off: a human'
 };
-function drawMiniReceipt(x) {
+function drawMiniReceipt(x, mark = '<70') {
   x.save(); x.translate(66, 66);
   x.fillStyle = '#F4F1E8'; x.beginPath(); x.moveTo(-32, -50);
   for (let i = 0; i <= 8; i++) x.lineTo(-32 + i * 8, i % 2 ? -46 : -50);
@@ -541,7 +541,7 @@ function drawMiniReceipt(x) {
   x.closePath(); x.fill();
   x.fillStyle = '#121212'; [[-22, -34, 44], [-22, -22, 30], [-22, -10, 38], [-22, 2, 26]].forEach(([a, b, w]) => x.fillRect(a, b, w, 4));
   x.strokeStyle = '#121212'; x.setLineDash([3, 3]); x.lineWidth = 2; x.beginPath(); x.moveTo(-24, 14); x.lineTo(24, 14); x.stroke(); x.setLineDash([]);
-  x.fillStyle = '#187A00'; x.font = '700 15px "IBM Plex Mono", monospace'; x.textAlign = 'center'; x.fillText('<70', 0, 36);
+  x.fillStyle = '#187A00'; x.font = '700 15px "IBM Plex Mono", monospace'; x.textAlign = 'center'; x.fillText(mark, 0, 36);
   x.restore();
 }
 async function drawReceipt(r) {
@@ -1271,25 +1271,50 @@ async function loadReview() {
     $('whoami').textContent = (myEmail || myName) ? L('Signed in as ' + (myEmail || myName)) : '';
     reviewers = await sql('select email, claude_user_id from public.reviewers;');
     const allowed = !!((myEmail && reviewers.some(r => (r.email || '').toLowerCase() === myEmail)) || (myId && reviewers.some(r => r.claude_user_id === myId)));
-    const rows = await sql('select id, created_at, claim_text, verdict, score_pct, review_status, reviewer from public.claim_checks order by created_at desc limit 50;');
+    const rows = await sql('select id, created_at, claim_text, verdict, score_pct, review_status, reviewer, governance_flags from public.claim_checks order by created_at desc limit 50;');
     let h = '';
     if (!allowed) {
       h += `<aside class="pp-callout" role="note">${I('lock', { size: 22 })}<div><h4>You can read the queue but not approve yet</h4><p style="margin:0">${!(myEmail || myId) ? "This page couldn't tell who you are on claude.ai, so it can't record you as a reviewer. Reload the page and choose Allow when it asks to see your profile." : (myEmail || myName ? 'You (' + esc(myEmail || myName) + ') are' : 'You are') + ' not on the reviewer list yet.' + (isOwner ? '' : ' Ask the app owner to add you.')}</p>${isOwner && (myEmail || myId) ? `<button class="pp-btn pp-btn--secondary" id="addMe" style="margin-top:12px">${I('reviewer')}Add me as a reviewer</button>` : ''}</div></aside>`;
     }
     if (!rows.length) h += `<section class="pp-card pp-empty"><div data-pp-ill="empty-clean"></div><h3>No claims yet.</h3><p>Suspiciously clean.</p></section>`;
-    else h += `<section class="pp-card" style="padding:0;overflow:hidden"><table class="pp-table"><thead><tr><th>Date</th><th>Claim</th><th>Verdict</th><th style="text-align:right">Score</th><th>Status</th><th><span class="sr">Open</span></th></tr></thead><tbody>${rows.map(r => `<tr>
+    else h += `<section class="pp-card" style="padding:0;overflow:hidden"><table class="pp-table"><thead><tr><th>Date</th><th>Claim</th><th>Verdict</th><th style="text-align:right">Score</th><th>Award</th><th>Status</th><th><span class="sr">Open</span></th></tr></thead><tbody>${rows.map(r => `<tr>
       <td data-label="Date" class="pp-mono">${esc(String(r.created_at).slice(0, 16).replace('T', ' '))}</td><td data-label="Claim">${esc(r.claim_text)}</td><td data-label="Verdict">${verdictBadge(r.verdict)}</td>
-      <td data-label="Score" class="pp-num">${fmt(r.score_pct, 1)}%</td><td data-label="Status">${esc(r.review_status.replace(/_/g, ' '))}${r.reviewer ? ' · ' + esc(r.reviewer) : ''}</td>
+      <td data-label="Score" class="pp-num">${fmt(r.score_pct, 1)}%</td><td data-label="Award">${awardCell(r)}</td><td data-label="Status">${esc(r.review_status.replace(/_/g, ' '))}${r.reviewer ? ' · ' + esc(r.reviewer) : ''}</td>
       <td><button class="pp-btn pp-btn--ghost" data-open="${Number(r.id)}">Open</button></td></tr>`).join('')}</tbody></table></section>`;
     h += '<div id="reviewDetail" style="display:grid;gap:var(--space-6)"></div>';
     box.innerHTML = h; arabize(box); PP.hydrate(box);
     const add = $('addMe'); if (add) add.onclick = async () => { add.disabled = true; try { await sql(`insert into public.reviewers (email, claude_user_id, display_name) values (${qn(myEmail)}, ${qn(myId)}, ${qn(myName || null)}) on conflict do nothing;`); PP.toast("You're on the reviewer list."); loadReview(); } catch (e) { add.disabled = false; PP.toast("Couldn't add you. Please try again.", { tone: 'error' }); } };
     box.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openCheck(Number(b.dataset.open), allowed));
+    box.querySelectorAll('[data-award]').forEach(b => b.onclick = () => openCheck(Number(b.dataset.award), allowed, true));
+    paintAwards(box);
   } catch (e) {
     box.innerHTML = `<section class="pp-card pp-empty"><div data-pp-ill="error-lost-courier"></div><h3>Our evidence courier got lost.</h3><p>Please try again in a moment.</p><pre class="pp-details">${esc(e.message || e)}</pre></section>`; PP.hydrate(box);
   }
 }
-async function openCheck(id, allowed) {
+// Award column: the medal or receipt each check earns. A badge counts as awarded once a reviewer approves it;
+// until then it shows faded, and a rejected check gets nothing.
+function awardOf(r) {
+  if (r.review_status === 'rejected') return null;
+  const flags = Array.isArray(asObj(r.governance_flags)) ? asObj(r.governance_flags) : [], score = Number(r.score_pct) || 0;
+  if (score < 70 || flags.length) return { kind: 'receipt', held: score >= 70 ? tierName(score) : '' };
+  return { kind: 'badge', b: badgeFor(r), approved: r.review_status === 'approved' };
+}
+function awardCell(r) {
+  const a = awardOf(r);
+  if (!a) return `<span class="caption pp-muted">${L('None')}</span>`;
+  const label = a.kind === 'receipt' ? (a.held ? L(a.held) + ' ' + L('on hold') : L('Receipt for improvement')) : L(a.b.tier) + (a.approved ? '' : ' · ' + L('on approval'));
+  return `<button type="button" class="award-btn${a.kind === 'badge' && !a.approved ? ' is-pending' : ''}" data-award="${Number(r.id)}" aria-label="${esc(label + ', ' + L('open check') + ' ' + r.id)}">
+    <canvas class="award-coin" width="132" height="132" data-aw="${a.kind === 'receipt' ? 'receipt' : a.b.id}" data-held="${a.held ? 1 : ''}" data-score="${Number(r.score_pct) || 0}" aria-hidden="true"></canvas>
+    <span class="caption">${esc(label)}</span></button>`;
+}
+async function paintAwards(root) {
+  try { await document.fonts.ready; } catch (e) {}
+  root.querySelectorAll('[data-aw]').forEach(cv => { const x = cv.getContext('2d'); x.clearRect(0, 0, 132, 132);
+    if (cv.dataset.aw === 'receipt') return drawMiniReceipt(x, cv.dataset.held ? 'HOLD' : '<70');
+    const b = BADGES.find(z => z.id === cv.dataset.aw), sc = Number(cv.dataset.score);
+    drawCoin(x, 66, 66, 60, b, { mini: true, center: (sc % 1 === 0 ? fmt(sc, 0) : fmt(sc, 1)) + '%' }); });
+}
+async function openCheck(id, allowed, toAward) {
   const det = $('reviewDetail'); det.innerHTML = '<div class="pp-skel" style="height:240px"></div>';
   const r = (await sql(`select * from public.claim_checks where id = ${Number(id)};`))[0];
   if (!r) { det.innerHTML = ''; return; }
@@ -1302,7 +1327,8 @@ async function openCheck(id, allowed) {
   const wrap = document.createElement('div'); wrap.style.cssText = 'display:grid;gap:var(--space-6)';
   det.innerHTML = `<div class="row"><h2 class="h2" style="margin:0">${L('Check #' + Number(r.id))}</h2></div>`; det.appendChild(wrap);
   renderResult(r, { into: wrap, review });
-  det.scrollIntoView({ behavior: PP.reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+  const card = toAward && wrap.querySelector('.badge-card');
+  (card || det).scrollIntoView({ behavior: PP.reducedMotion() ? 'auto' : 'smooth', block: card ? 'center' : 'start' });
   let choice = null;
   wrap.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => { choice = b.dataset.dec; $('decBtns').hidden = true; $('decConfirm').hidden = false; $('decQ').textContent = L(choice === 'approved' ? 'Approve this check? Your name goes on it.' : 'Reject this check? Your name goes on it.'); });
   const no = $('decNo'); if (no) no.onclick = () => { $('decBtns').hidden = false; $('decConfirm').hidden = true; };

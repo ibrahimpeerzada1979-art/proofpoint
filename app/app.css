@@ -392,3 +392,10 @@ html[data-pp-theme="light"] .sweep-flag--no_figures{color:#6B3FB0}html[data-pp-t
 .claim-warn-msg{display:flex;gap:10px;align-items:flex-start;color:inherit}
 .claim-warn-msg svg{color:#FFB020;flex:none;margin-top:2px}
 @media (prefers-reduced-motion:reduce){.pp-field--filled .pp-input{animation:none}}
+
+/* review queue: award column */
+.award-btn{display:grid;justify-items:center;gap:2px;background:none;border:0;padding:4px;border-radius:10px;color:inherit;cursor:pointer;font:inherit;min-width:84px}
+.award-btn:hover,.award-btn:focus-visible{background:color-mix(in srgb,var(--neon) 8%,transparent);outline:none}
+.award-coin{width:56px;height:56px}
+.award-btn.is-pending .award-coin{opacity:.42;filter:grayscale(.5)}
+.award-btn .caption{white-space:nowrap}
