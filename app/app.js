@@ -305,7 +305,7 @@ function star(x, cx, cy, r, fill) {
   x.closePath(); x.fillStyle = fill; x.fill();
 }
 // The Team I4 logo (same drawing as the site footer): a tilted neon tile with the eye, the I and the 4.
-const i4Svg = (ink, neon, eye, px) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="${px}" height="${px}" role="img" aria-label="Team I4 logo"><g transform="rotate(-8 60 60)"><rect x="16" y="18" width="88" height="88" rx="20" fill="${ink}"/><rect x="10" y="12" width="88" height="88" rx="20" fill="${neon}" stroke="${ink}" stroke-width="3"/><path d="M22 34 q11-12 22 0 q-11 12-22 0z" fill="${eye}" stroke="${ink}" stroke-width="2.5"/><circle cx="33" cy="34" r="4.2" fill="${ink}"/><circle cx="34.5" cy="32.5" r="1.3" fill="${neon}"/><rect x="26" y="46" width="14" height="40" rx="3" fill="${ink}"/><path d="M70 32 L48 68 H82 M70 32 V88" fill="none" stroke="${ink}" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/><rect x="88" y="98" width="4.5" height="14" rx="2.2" fill="${neon}"/><rect x="62" y="98" width="4" height="9" rx="2" fill="${neon}"/></g></svg>`;
+const i4Svg = (ink, neon, eye, px) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="${px}" height="${px}" role="img" aria-label="Team I4 logo"><g transform="rotate(-8 60 60)"><rect x="16" y="18" width="88" height="88" rx="20" fill="${ink}"/><rect x="10" y="12" width="88" height="88" rx="20" fill="${neon}" stroke="${ink}" stroke-width="3"/><path d="M22 34 q11-12 22 0 q-11 12-22 0z" fill="${eye}" stroke="${ink}" stroke-width="2.5"/><circle cx="33" cy="34" r="4.2" fill="${ink}"/><circle cx="34.5" cy="32.5" r="1.3" fill="${neon}"/><rect x="26" y="46" width="14" height="40" rx="3" fill="${ink}"/><path d="M70 32 L48 68 H82 M70 32 V88" fill="none" stroke="${ink}" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/><path d="M80 68 H100" fill="none" stroke="${ink}" stroke-width="7" stroke-linecap="round"/><path d="M100 68 q6 -9 0 -15 q-6 6 0 15z" fill="${eye}" stroke="${ink}" stroke-width="2"/><rect x="88" y="98" width="4.5" height="14" rx="2.2" fill="${neon}"/><rect x="62" y="98" width="4" height="9" rx="2" fill="${neon}"/></g></svg>`;
 const I4_SVG_LIGHT = i4Svg('#121212', '#39FF14', '#FFFFFF', 34);
 function drawI4(x, cx, cy, size, ink = '#EDEDE9', neon = '#39FF14', eye = '#050505') {
   const k = size / 120; x.save(); x.translate(cx - size / 2, cy - size / 2); x.scale(k, k);
@@ -316,6 +316,8 @@ function drawI4(x, cx, cy, size, ink = '#EDEDE9', neon = '#39FF14', eye = '#0505
   x.fillStyle = ink; x.beginPath(); x.arc(33, 34, 4.2, 0, Math.PI * 2); x.fill(); x.fillStyle = neon; x.beginPath(); x.arc(34.5, 32.5, 1.3, 0, Math.PI * 2); x.fill();
   rr(26, 46, 14, 40, 3, ink);
   x.lineWidth = 13; x.lineJoin = 'round'; x.lineCap = 'round'; x.stroke(new Path2D('M70 32 L48 68 H82 M70 32 V88'));
+  x.lineWidth = 7; x.stroke(new Path2D('M80 68 H100'));
+  const leaf = new Path2D('M100 68 q6 -9 0 -15 q-6 6 0 15z'); x.fillStyle = eye; x.fill(leaf); x.lineWidth = 2; x.stroke(leaf);
   rr(88, 98, 4.5, 14, 2.2, neon); rr(62, 98, 4, 9, 2, neon);
   x.restore();
 }
