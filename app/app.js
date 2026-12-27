@@ -1011,7 +1011,7 @@ function validate() {
     hint('claimant', v.claimant ? '' : 'Who makes this claim? Enter the organisation, as named in the document.'),
     hint('email_to', badEmails(parseEmails($('email_to').value)).length ? 'One of those email addresses looks off. Use name@company.com, separated by commas.' : '')].every(Boolean);
 }
-setForm(DEMO_CLAIM);
+setForm({ ...Object.fromEntries(FIELDS.map(f => [f, ''])), country: DEMO_CLAIM.country });   // start empty; 'Reset to demo claim' fills the sample
 ['claim_text', 'claimed_mwh', 'reporting_year'].forEach(f => $(f).addEventListener('blur', validate));
 let egg = false;
 $('claim_text').addEventListener('input', () => { if (!egg && /100\s*%\s*green/i.test($('claim_text').value)) { egg = true; PP.toast("Bold. Let's see the receipts.", { tone: 'fun' }); } });

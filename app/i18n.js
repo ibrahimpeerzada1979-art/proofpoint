@@ -37,7 +37,7 @@ window.PP_AR = {
   "nav4": "قائمة المراجعة",
   "fq": "ما هو الادعاء؟",
   "fqc": "الصقه كما هو. سنتجاهل الصفات. وأوراق الشجر التعبيرية أيضاً.",
-  "reset": "<span data-pp-icon=\"retry\" data-size=\"16\"></span>أعد ادعاء العرض",
+  "reset": "<span data-pp-icon=\"retry\" data-size=\"16\"></span>استخدم ادعاء العرض",
   "l1": "<span data-pp-icon=\"quote\" data-size=\"16\"></span>نص الادعاء",
   "l2": "<span data-pp-icon=\"bolt\" data-size=\"16\"></span>الكهرباء <span class=\"pp-term\" data-pp-term=\"Renewable energy claim\">المتجددة</span> المُدّعاة",
   "l3": "<span data-pp-icon=\"calendar\" data-size=\"16\"></span>سنة الإبلاغ",
