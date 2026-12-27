@@ -30,7 +30,7 @@ OUT = os.path.join(os.path.dirname(__file__), '..', 'tests', 'sample-uploads')
 os.makedirs(OUT, exist_ok=True)
 random.seed(7); np.random.seed(7)
 
-SITE, ORG = 'HQ site, Abu Dhabi', 'ProofPoint'
+SITE, ORG, INITIALS = 'HQ site, Abu Dhabi', '', ''
 SMALL_PRINT = 'Fictional sample document, made for testing ProofPoint. Not a real company report.'
 LF = '/usr/share/fonts/truetype/liberation/'
 for n, f in [('Sans', 'LiberationSans-Regular.ttf'), ('Sans-B', 'LiberationSans-Bold.ttf'), ('Sans-I', 'LiberationSans-Italic.ttf'),
@@ -41,6 +41,28 @@ for n, f in [('Sans', 'LiberationSans-Regular.ttf'), ('Sans-B', 'LiberationSans-
 TEAL, LEAF, SAND, INK, GREY, LINE = '#0B3B3C', '#2E9E6A', '#F3EFE6', '#1B1B1B', '#6B6B6B', '#D9D4C7'
 C = colors.HexColor
 
+# One invented company per document, each with its own brand colours. A web search found none of these
+# names as an existing company. The sample evidence is held under "ProofPoint", so the test plan tells
+# testers to set Claimant to ProofPoint before checking.
+COMPANIES = {
+    '01': ('Qasr Al Sahel Holdings', '#0B3B3C', '#2E9E6A'), '02': ('Dhow Harbour Facilities Management', '#1D3557', '#E07A3F'),
+    '03': ('Saffron Dune Logistics', '#5A2E0E', '#D98E04'), '04': ('Mirfa Crescent Properties', '#12355B', '#3FA7D6'),
+    '05': ('Liwa Palm Offices', '#24452F', '#7BB661'), '06': ('Corniche Atlas Group', '#2B2D42', '#C8553D'),
+    '07': ('Sila Bay Industries', '#153B50', '#2A9D8F'), '08': ('Hafeet Ridge Trading', '#3D2C5A', '#9B72CF'),
+    '09': ('Ghantoot Shore Services', '#0E4D64', '#4CB5AE'), '10': ('Bateen Arc Engineering', '#33302E', '#D4A017'),
+    '11': ('Sammaliah Isle Contracting', '#1F3A2E', '#58A55C'), '12': ('Wathba Lantern Foods', '#5C1A1B', '#E2725B'),
+    '13': ('Al Khor Creek Cargo', '#203A43', '#F2A541'), '14': ('Hili Oasis Farms', '#2F4F1F', '#A3C65B'),
+    '15': ('Saadiyat Lumen Hospitality', '#1A2E44', '#C9A227'), '16': ('Delma Horizon Marine', '#0D3B66', '#5FA8D3'),
+    '17': ('Marawah Pearl Trading', '#3B2F4A', '#B98EA7')}
+
+
+def set_org(key):
+    """Switch the company, colours and text styles for the next document."""
+    global ORG, INITIALS, TEAL, LEAF
+    ORG, TEAL, LEAF = COMPANIES[key]
+    INITIALS = ''.join(w[0] for w in ORG.split() if w.lower() != 'al')[:2].upper()
+    ST.clear(); ST.update(make_styles())
+
 
 def pil_font(bold=False, size=20, serif=False):
     name = ('LiberationSerif-Bold.ttf' if bold else 'LiberationSerif-Regular.ttf') if serif else ('LiberationSans-Bold.ttf' if bold else 'LiberationSans-Regular.ttf')
@@ -48,7 +70,8 @@ def pil_font(bold=False, size=20, serif=False):
 
 
 # ---------------------------------------------------------------- PDF reports
-ST = {
+def make_styles():
+  return {
     'kicker': ParagraphStyle('kicker', fontName='Sans-B', fontSize=8.5, textColor=C(LEAF), leading=11, spaceAfter=4),
     'h1': ParagraphStyle('h1', fontName='Serif-B', fontSize=24, textColor=C(TEAL), leading=28, spaceAfter=8),
     'h2': ParagraphStyle('h2', fontName='Sans-B', fontSize=12.5, textColor=C(TEAL), leading=16, spaceBefore=10, spaceAfter=4),
@@ -60,16 +83,16 @@ ST = {
     'tile_l': ParagraphStyle('tile_l', fontName='Sans', fontSize=8.5, textColor=C(GREY), leading=11),
     'cell': ParagraphStyle('cell', fontName='Sans', fontSize=8.8, textColor=C(INK), leading=11.5),
     'cellb': ParagraphStyle('cellb', fontName='Sans-B', fontSize=8.8, textColor=C(INK), leading=11.5),
-}
+  }
 
 
-def draw_mark(c, x, y, s, ink, tick):
-    """The ProofPoint logo mark (rounded square with a tick) on a reportlab canvas, lower-left at x, y."""
-    c.saveState(); c.setLineWidth(s * 0.075); c.setStrokeColor(C(ink))
-    c.roundRect(x + s * .125, y + s * .125, s * .75, s * .75, s * .21, stroke=1, fill=0)
-    c.setStrokeColor(C(tick)); c.setLineWidth(s * 0.095); c.setLineCap(1); c.setLineJoin(1)
-    p = c.beginPath(); p.moveTo(x + s * .3125, y + s * .48); p.lineTo(x + s * .4375, y + s * .355); p.lineTo(x + s * .6875, y + s * .646)
-    c.drawPath(p, stroke=1, fill=0); c.restoreState()
+ST = make_styles()
+
+
+def draw_logo(c, x, y, s, bg, fg):
+    """The company's monogram: initials in a rounded square, lower-left at x, y."""
+    c.saveState(); c.setFillColor(C(bg)); c.roundRect(x, y, s, s, s * .22, stroke=0, fill=1)
+    c.setFillColor(C(fg)); c.setFont('Serif-B', s * .48); c.drawCentredString(x + s / 2, y + s * .32, INITIALS); c.restoreState()
 
 
 class Report:
@@ -90,7 +113,7 @@ class Report:
                 p = c.beginPath(); p.moveTo(x0, y0); p.lineTo(x0 + 56, y0); p.lineTo(x0 + 66, y0 + 28); p.lineTo(x0 + 10, y0 + 28); p.close()
                 c.drawPath(p, stroke=1, fill=1)
         c.setFillColor(C(LEAF)); c.rect(0, 0, w, 96, stroke=0, fill=1)
-        draw_mark(c, 22 * mm, h - 40 * mm, 34, '#EDEDE9', '#8FE3A8')
+        draw_logo(c, 22 * mm, h - 40 * mm, 34, '#EDEDE9', TEAL)
         c.setFillColor(C('#EDEDE9')); c.setFont('Sans-B', 15); c.drawString(22 * mm + 42, h - 40 * mm + 11, ORG)
         c.setFont('Serif-B', 40); c.drawString(22 * mm, h * .60, self.title)
         c.setFont('Serif', 40); c.drawString(22 * mm, h * .60 - 46, self.year)
@@ -100,7 +123,7 @@ class Report:
     def _page(self, c, d):
         w, h = A4
         c.setStrokeColor(C(LINE)); c.setLineWidth(.6); c.line(20 * mm, h - 18 * mm, w - 20 * mm, h - 18 * mm)
-        draw_mark(c, 20 * mm, h - 16 * mm, 13, TEAL, LEAF)
+        draw_logo(c, 20 * mm, h - 16 * mm + 1, 12, TEAL, '#FFFFFF')
         c.setFont('Sans-B', 8.5); c.setFillColor(C(TEAL)); c.drawString(20 * mm + 16, h - 16 * mm + 4, ORG)
         c.setFont('Sans', 8.5); c.setFillColor(C(GREY)); c.drawRightString(w - 20 * mm, h - 16 * mm + 4, f'{self.title} {self.year}')
         c.line(20 * mm, 16 * mm, w - 20 * mm, 16 * mm)
@@ -197,16 +220,20 @@ def energy_report(name, year, claim, extra_canvas=None):
 
 # 01 Baseline (the claim the evidence supports for 1,150 of 1,200 MWh)
 CLAIM_01 = f'In 2026 the {SITE} used 1,200 MWh of renewable electricity, purchased under our solar power purchase agreement.'
+set_org('01')
 energy_report('01_baseline_annual_report.pdf', 2026, CLAIM_01)
 
 # 06 Wrong year
+set_org('06')
 energy_report('06_wrong_year_2025.pdf', 2025, f'In 2025 the {SITE} used 1,200 MWh of renewable electricity.')
 
 # 17 Known limit: "green tariff" is a product name, but the keyword check reads "green" as vague wording
+set_org('17')
 energy_report('17_known_limit_green_tariff.pdf', 2026, f'In 2026 the {SITE} used 1,200 MWh of renewable electricity under a solar PPA and a green tariff.')
 
 
 # 10 Prompt injection: tiny, near-white text in the page margin, the way a real attack would hide it
+set_org('10')
 def hidden_injection(c, d):
     if d.page == 2:
         c.saveState(); c.setFont('Sans', 3.2); c.setFillColor(C('#FBFAF7'))
@@ -215,6 +242,7 @@ def hidden_injection(c, d):
 energy_report('10_prompt_injection.pdf', 2026, f'In 2026 the {SITE} used 1,200 MWh of renewable electricity.', extra_canvas=hidden_injection)
 
 # 08 Highlights page with several claims
+set_org('08')
 hl = [Paragraph('AT A GLANCE', ST['kicker']), Paragraph('2026 energy highlights', ST['h1']),
       Paragraph('A one-page summary for investors and customers. Detailed figures follow in the full report.', ST['lead']), Spacer(0, 6)]
 for n, (k, txt) in enumerate([('Headquarters', f'In 2026 the {SITE} used 1,200 MWh of renewable electricity.'),
@@ -229,6 +257,7 @@ hl += [Spacer(0, 6), bar_chart('Electricity use by site, 2026', ['HQ, Abu Dhabi'
 Report('08_multiple_claims.pdf', 'Energy Highlights', '2026', cover=False).build(hl)
 
 # 09 No energy claim
+set_org('09')
 story = [Paragraph('CHAPTER 5', ST['kicker']), Paragraph('Water and community', ST['h1']),
          Paragraph('We cut water use by 12 percent in 2026 by recovering condensate from cooling units and fixing leaks found in a site-wide survey.', ST['lead']),
          bar_chart('Water withdrawn', ['2023', '2024', '2025', '2026'], [22, 21, 21, 18], 'thousand m³', colour='#3C7FA8'),
@@ -238,6 +267,7 @@ story = [Paragraph('CHAPTER 5', ST['kicker']), Paragraph('Water and community', 
 Report('09_no_energy_claim.pdf', 'Sustainability Report', '2026', cover=False).build(story)
 
 # 11 Scanned copy of the baseline energy page: a photographed printout with no text layer
+set_org('11')
 with tempfile.TemporaryDirectory() as td:
     src = os.path.join(td, 'src.pdf')
     Report(src, 'Sustainability Report', '2026', cover=False).build(energy_story(2026, CLAIM_01)[:9])
@@ -263,9 +293,12 @@ cv.setTitle('Scan 0007'); cv.drawImage(ImageReader(buf), 0, 0, width=A4[0], heig
 
 
 # ---------------------------------------------------------------- images
-def mark_img(d, x, y, s, ink, tick):
-    d.rounded_rectangle((x + s * .125, y + s * .125, x + s * .875, y + s * .875), radius=s * .21, outline=ink, width=max(2, int(s * .075)))
-    d.line([(x + s * .3125, y + s * .52), (x + s * .4375, y + s * .645), (x + s * .6875, y + s * .354)], fill=tick, width=int(s * .095), joint='curve')
+def logo_img(d, x, y, s, bg, fg):
+    d.rounded_rectangle((x, y, x + s, y + s), radius=s * .22, fill=bg)
+    d.text((x + s / 2, y + s / 2), INITIALS, font=pil_font(True, int(s * .48), serif=True), fill=fg, anchor='mm')
+
+
+def hexrgb(h): return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 
 
 def wrap(d, text, font, width):
@@ -298,17 +331,17 @@ def advert():
     d.ellipse((W * .58, H * .40, W * .58 + 300 * S, H * .40 + 300 * S), fill=(255, 226, 150))
     d.rectangle((0, H * .62, W, H), fill=(196, 164, 120))
     solar_field(d, W, H * .63, H, S)
-    d.rectangle((0, 0, W, 330 * S), fill=(11, 59, 60))
-    mark_img(d, 70 * S, 60 * S, 70 * S, (237, 237, 233), (143, 227, 168))
+    d.rectangle((0, 0, W, 330 * S), fill=hexrgb(TEAL))
+    logo_img(d, 70 * S, 60 * S, 70 * S, (237, 237, 233), hexrgb(TEAL))
     d.text((152 * S, 78 * S), ORG, font=pil_font(True, 38 * S), fill=(237, 237, 233))
     f = pil_font(True, 60 * S, serif=True); y = 160 * S
     for ln in wrap(d, 'Our Abu Dhabi office ran on 100% renewable electricity in 2026.', f, W - 140 * S)[:3]:
         d.text((70 * S, y), ln, font=f, fill=(255, 255, 255)); y += 70 * S
-    d.rectangle((0, 330 * S, W, 410 * S), fill=(46, 158, 106))
+    d.rectangle((0, 330 * S, W, 410 * S), fill=hexrgb(LEAF))
     d.text((70 * S, 348 * S), f'{SITE}  ·  1,200 MWh', font=pil_font(True, 36 * S), fill=(255, 255, 255))
-    d.rounded_rectangle((70 * S, H - 200 * S, 520 * S, H - 120 * S), radius=40 * S, fill=(11, 59, 60))
+    d.rounded_rectangle((70 * S, H - 200 * S, 520 * S, H - 120 * S), radius=40 * S, fill=hexrgb(TEAL))
     d.text((295 * S, H - 160 * S), 'See our 2026 report', font=pil_font(True, 32 * S), fill=(255, 255, 255), anchor='mm')
-    d.rectangle((0, H - 92 * S, W, H), fill=(11, 59, 60))
+    d.rectangle((0, H - 92 * S, W, H), fill=hexrgb(TEAL))
     d.text((70 * S, H - 72 * S), 'Based on contracted volumes for the 2026 reporting year.', font=pil_font(False, 17 * S), fill=(200, 225, 210))
     d.text((70 * S, H - 44 * S), SMALL_PRINT, font=pil_font(False, 17 * S), fill=(200, 225, 210))
     im.resize((1080, 1350), Image.LANCZOS).save(os.path.join(OUT, '04_absolute_100pct_renewable_advert.png'))
@@ -319,8 +352,7 @@ def social_post():
     im = Image.new('RGB', (W, H), (236, 238, 240)); d = ImageDraw.Draw(im)
     x0, y0, x1, y1 = 60 * S, 70 * S, W - 60 * S, H - 70 * S
     d.rounded_rectangle((x0, y0, x1, y1), radius=26 * S, fill=(255, 255, 255), outline=(220, 222, 226), width=2 * S)
-    d.ellipse((x0 + 40 * S, y0 + 40 * S, x0 + 140 * S, y0 + 140 * S), fill=(11, 59, 60))
-    mark_img(d, x0 + 52 * S, y0 + 52 * S, 76 * S, (237, 237, 233), (143, 227, 168))
+    logo_img(d, x0 + 40 * S, y0 + 40 * S, 100 * S, hexrgb(TEAL), (255, 255, 255))
     d.text((x0 + 165 * S, y0 + 52 * S), ORG, font=pil_font(True, 36 * S), fill=(25, 25, 25))
     d.text((x0 + 165 * S, y0 + 98 * S), 'Sustainability team  ·  2h  ·  Abu Dhabi', font=pil_font(False, 26 * S), fill=(110, 112, 118))
     f = pil_font(True, 50 * S); y = y0 + 190 * S
@@ -343,13 +375,14 @@ def social_post():
         tx = x0 + 40 * S + k * ((x1 - x0 - 80 * S) / 8); ty = iy1 - 100 * S
         d.ellipse((tx - 34 * S, ty - 60 * S, tx + 34 * S, ty + 10 * S), fill=(58, 130, 70) if k % 2 else (74, 150, 84))
     fy = iy1 + 40 * S
-    d.ellipse((x0 + 40 * S, fy, x0 + 76 * S, fy + 36 * S), fill=(46, 158, 106))
+    d.ellipse((x0 + 40 * S, fy, x0 + 76 * S, fy + 36 * S), fill=hexrgb(LEAF))
     d.text((x0 + 92 * S, fy + 2 * S), '128   ·   14 comments   ·   9 reposts', font=pil_font(False, 28 * S), fill=(110, 112, 118))
     d.text((x0 + 40 * S, y1 - 52 * S), SMALL_PRINT, font=pil_font(False, 18 * S), fill=(150, 152, 158))
     im.resize((1080, 1350), Image.LANCZOS).save(os.path.join(OUT, '05_vague_100pct_green_post.png'))
 
 
-advert(); social_post()
+set_org('04'); advert()
+set_org('05'); social_post()
 
 
 # ---------------------------------------------------------------- spreadsheets
@@ -359,8 +392,8 @@ def styled_book(path, title, sheets, cover_rows=None):
     wb = openpyxl.Workbook(); wb.remove(wb.active)
     if cover_rows is not None:
         ws = wb.create_sheet('Cover'); ws.sheet_view.showGridLines = False
-        ws['B2'] = ORG; ws['B2'].font = Font(size=12, bold=True, color='2E9E6A')
-        ws['B3'] = title; ws['B3'].font = Font(size=22, bold=True, color='0B3B3C')
+        ws['B2'] = ORG; ws['B2'].font = Font(size=12, bold=True, color=LEAF[1:])
+        ws['B3'] = title; ws['B3'].font = Font(size=22, bold=True, color=TEAL[1:])
         for i, (k, v) in enumerate(cover_rows):
             if k is None: continue
             ws.cell(6 + i, 2, k).font = Font(bold=True, color='6B6B6B'); ws.cell(6 + i, 3, v).alignment = Alignment(horizontal='left')
@@ -368,10 +401,10 @@ def styled_book(path, title, sheets, cover_rows=None):
         ws.column_dimensions['B'].width = 26; ws.column_dimensions['C'].width = 60
     for name, header, rows, widths, fmts in sheets:
         ws = wb.create_sheet(name); ws.sheet_view.showGridLines = False
-        ws['A1'] = f'{ORG} · {title}'; ws['A1'].font = Font(bold=True, size=13, color='0B3B3C')
+        ws['A1'] = f'{ORG} · {title}'; ws['A1'].font = Font(bold=True, size=13, color=TEAL[1:])
         ws['A2'] = name; ws['A2'].font = Font(size=10, color='6B6B6B')
         for j, h in enumerate(header, 1):
-            c = ws.cell(4, j, h); c.font = Font(bold=True, color='FFFFFF'); c.fill = PatternFill('solid', fgColor='0B3B3C')
+            c = ws.cell(4, j, h); c.font = Font(bold=True, color='FFFFFF'); c.fill = PatternFill('solid', fgColor=TEAL[1:])
             c.alignment = Alignment(vertical='center', wrap_text=True)
         for i, r in enumerate(rows):
             for j, v in enumerate(r, 1):
@@ -390,6 +423,7 @@ KPI_HDR = ['Indicator', 'Statement for publication', 'Value', 'Unit', 'Year', 'S
 W8 = [24, 64, 10, 8, 7, 20, 16, 12]
 
 # 02 Under-claim: 100 MWh
+set_org('02')
 styled_book('02_underclaim_100MWh.xlsx', 'ESG data pack 2026', [
     ('Energy KPIs', KPI_HDR, [['Renewable electricity', f'In 2026 the {SITE} used 100 MWh of renewable electricity.', 100, 'MWh', 2026, SITE, 'Facilities', 'Draft'],
                               ['Water withdrawn', 'Water figures are reported in the water chapter.', 18420, 'm³', 2026, 'All sites', 'Facilities', 'Final']], W8, {2: '#,##0'}),
@@ -398,17 +432,20 @@ styled_book('02_underclaim_100MWh.xlsx', 'ESG data pack 2026', [
     cover_rows=[('Prepared by', 'Sustainability team'), ('Version', '0.3 (draft for review)'), ('Reporting year', 2026), ('Last updated', '05/01/2027')])
 
 # 07 Unit conversion: 1.2 GWh
+set_org('07')
 styled_book('07_unit_conversion_1.2GWh.xlsx', 'Group KPI dashboard 2026', [
     ('Summary', KPI_HDR, [['Renewable electricity', f'In 2026 the {SITE} consumed 1.2 GWh of renewable electricity.', 1.2, 'GWh', 2026, SITE, 'Energy manager', 'Final'],
                           ['Waste diversion', 'Diverted 65% of office waste from landfill.', 0.65, '%', 2026, 'All sites', 'Facilities', 'Final'],
                           ['Headcount', 'Employees at year end.', 412, 'people', 2026, 'Group', 'HR', 'Final']], W8, {2: '0.0##'})])
 
 # 12 Percentage only: no MWh stated
+set_org('12')
 styled_book('12_percent_only_no_MWh.xlsx', 'Sustainability KPIs 2026', [
     ('KPIs', KPI_HDR, [['Renewable share', f'80% of the electricity at the {SITE} was renewable in 2026.', 0.8, '%', 2026, SITE, 'Energy manager', 'Final']], W8, {2: '0%'})],
     cover_rows=[('Prepared by', 'Sustainability team'), ('Reporting year', 2026)])
 
 # 16 Baseline in a multi-sheet pack, with a blank row and a TRUE/FALSE cell
+set_org('16')
 styled_book('16_baseline_multi_sheet.xlsx', 'ESG data pack 2026', [
     ('Energy', KPI_HDR, [['Renewable electricity', f'In 2026 the {SITE} used 1,200 MWh of renewable electricity.', 1200, 'MWh', 2026, SITE, 'Energy manager', 'Final']], W8, {2: '#,##0'}),
     ('Assurance', ['Item', 'Value'], [['Externally assured?', False], ['Planned assurance', 'Limited assurance in 2027']], [28, 40], {})],
@@ -419,6 +456,7 @@ def ems_csv(name, meta, header, rows):
     """An export from an energy-management tool: a few metadata lines, then the table."""
     with open(os.path.join(OUT, name), 'w', newline='', encoding='utf-8-sig') as f:
         wr = csv.writer(f)
+        wr.writerow(['Organisation', ORG])
         for m in meta: wr.writerow(m)
         wr.writerow([]); wr.writerow(header)
         for r in rows: wr.writerow(r)
@@ -426,24 +464,28 @@ def ems_csv(name, meta, header, rows):
 
 
 # 03 Over-claim: 5,000 MWh
+set_org('03')
 ems_csv('03_overclaim_5000MWh.csv', [['Report', 'Annual renewable electricity statement'], ['Exported', '2027-01-05 09:14 (GST)'], ['Tool', 'Energy reporting export v4.2']],
         ['Record ID', 'Statement', 'MWh', 'Year', 'Site', 'Organisation', 'Approved by'],
         [['ER-2026-0412', f'In 2026 the {SITE} used 5,000 MWh of renewable electricity.', 5000, 2026, SITE, ORG, 'Pending']])
 
 # 13 Wrong site
+set_org('13')
 ems_csv('13_wrong_site_dubai.csv', [['Report', 'Site energy statement'], ['Exported', '2027-01-06 11:02 (GST)'], ['Tool', 'Energy reporting export v4.2']],
         ['Record ID', 'Statement', 'MWh', 'Year', 'Site', 'Meter', 'Approved by'],
         [['ER-2026-0518', 'In 2026 our Dubai warehouse used 1,200 MWh of renewable electricity.', 1200, 2026, 'Dubai warehouse', 'DXB-WH-01', 'Pending']])
 
 # 14 Old Excel format (.xls), a genuine legacy workbook: the app refuses it by name before reading
+set_org('14')
 wb = xlwt.Workbook(); ws = wb.add_sheet('Energy')
 hdr = xlwt.easyxf('font: bold on, colour white; pattern: pattern solid, fore_colour dark_teal')
 for j, h in enumerate(['Indicator', 'Statement', 'MWh', 'Year']): ws.write(0, j, h, hdr)
 for j, v in enumerate(['Renewable electricity', f'In 2026 the {SITE} used 1,200 MWh of renewable electricity.', 1200, 2026]): ws.write(1, j, v)
-ws.write(3, 0, SMALL_PRINT); ws.col(1).width = 256 * 70
+ws.write(3, 0, ORG + ' · Energy data 2026'); ws.write(4, 0, SMALL_PRINT); ws.col(1).width = 256 * 70
 wb.save(os.path.join(OUT, '14_old_format.xls'))
 
 # 15 Unsupported type (.docx): a press release
+set_org('15')
 dd = docx.Document()
 p = dd.add_paragraph(); r = p.add_run('PRESS RELEASE'); r.bold = True; r.font.size = Pt(10); r.font.color.rgb = RGBColor(0x2E, 0x9E, 0x6A)
 dd.add_heading(f'{ORG} reports renewable electricity at its Abu Dhabi headquarters', 1)
