@@ -347,6 +347,7 @@ window.PP_AR.phr = {
   'no MWh stated': 'لم تُذكر كمية MWh', 'found word for word': 'وُجد حرفيًا',
   'Still reading your file. The form fills in by itself in a moment, then press Check the receipts.': 'ما زلنا نقرأ ملفك. سيُملأ النموذج تلقائيًا بعد لحظات، ثم اضغط «افحص الإيصالات».',
   'Who makes this claim? Enter the organisation, as named in the document.': 'من صاحب هذا الادعاء؟ أدخل اسم الجهة كما ورد في المستند.',
+  'Notes': 'ملاحظات', 'Cancel': 'إلغاء', 'No notes': 'لا ملاحظات', 'Add note': 'أضف ملاحظة', 'Edit note': 'عدّل الملاحظة', 'Notes for check': 'ملاحظات الفحص', 'What did the test show? What happens next?': 'ماذا أظهر الفحص؟ وما الخطوة التالية؟', 'Save': 'حفظ', 'Note saved.': 'حُفظت الملاحظة.', 'Note removed.': 'حُذفت الملاحظة.', "Couldn't save the note. Please try again.": 'تعذّر حفظ الملاحظة. حاول مرة أخرى.',
   'Award': 'الجائزة', 'None': 'لا شيء', 'on hold': 'معلّقة', 'on approval': 'عند الاعتماد', 'open check': 'افتح الفحص', 'Receipt for improvement': 'إيصال التحسين',
   'Reading your file…': 'نقرأ ملفك…', 'Filing a copy for the audit trail…': 'نحفظ نسخة لسجل التدقيق…', 'Claude is reading it for energy claims…': 'يبحث Claude فيه عن ادعاءات الطاقة…',
   'Reading attachments needs Claude, so open this page in claude.ai. You can still type the claim.': 'قراءة المرفقات تحتاج إلى Claude، لذا افتح هذه الصفحة في claude.ai. ويمكنك كتابة الادعاء يدويًا.',

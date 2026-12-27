@@ -399,3 +399,9 @@ html[data-pp-theme="light"] .sweep-flag--no_figures{color:#6B3FB0}html[data-pp-t
 .award-coin{width:56px;height:56px}
 .award-btn.is-pending .award-coin{opacity:.42;filter:grayscale(.5)}
 .award-btn .caption{white-space:nowrap}
+
+/* review queue: notes column */
+.notes-cell{min-width:180px;max-width:280px}
+.notes-text{white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.notes-input{width:100%;min-height:72px;resize:vertical}
+.notes-edit{margin-top:4px}

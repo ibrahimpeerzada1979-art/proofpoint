@@ -699,7 +699,7 @@ async function saveBadge(r, size) {
   if (downloads) { await downloads.save({ filename: name, data: blob }); return name; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return name;
 }
-window.__ppBadges = { readXlsx, readCsv, kindOf: f => kindOf(f), drawBadge, drawReceipt, drawI4, shareCard, runScoreCheck, setDownloads: d => { downloads = d; }, receiptData, badgeCaption, SOCIAL, render: r => renderResult(r), report: r => reportHTML(r) };   // test hook
+window.__ppBadges = { coin: (...a) => drawCoin(...a), miniReceipt: (...a) => drawMiniReceipt(...a), badges: () => BADGES, minis: () => MINI, reportHTML: r => reportHTML(r), readXlsx, readCsv, kindOf: f => kindOf(f), drawBadge, drawReceipt, drawI4, shareCard, runScoreCheck, setDownloads: d => { downloads = d; }, receiptData, badgeCaption, SOCIAL, render: r => renderResult(r), report: r => reportHTML(r) };   // test hook
 function wireBadge(box, r) {
   const card = box.querySelector('.badge-card'); if (!card) return;
   paintLegend(card);
@@ -1063,6 +1063,31 @@ $('copySummary').onclick = () => {
 
 // ---------- printable report (downloaded as a self-contained HTML file) ----------
 let downloads = null;
+// Award shown on the reports: the medal a check earns, or its receipt. A medal is awarded once a reviewer approves.
+const AWARD_IMG = 'https://raw.githubusercontent.com/ibrahimpeerzada1979-art/proofpoint/main/brand/awards/';
+const AWARD_NAMES = { platinum: ['Platinum', 'Receipts Royalty'], gold: ['Gold', 'Gold-Standard Green'], silver: ['Silver', 'Mostly Receipts'], bronze: ['Bronze', 'Green, with Footnotes'] };
+function awardInfo(r) {
+  const score = Number(r.score_pct) || 0, flags = asObj(r.governance_flags || []), n = Array.isArray(flags) ? flags.length : 0;
+  if (r.review_status === 'rejected') return { kind: 'none', text: 'No award: a reviewer rejected this check.' };
+  if (score < 70 || n) { const held = score >= 70 ? (score >= 100 ? 'Platinum' : score >= 95 ? 'Gold' : score >= 85 ? 'Silver' : 'Bronze') : '';
+    return { kind: 'receipt', key: held ? 'receipt-hold' : 'receipt', title: held ? `Receipt for improvement · ${held} badge on hold` : 'Receipt for improvement',
+      text: held ? `The score earns ${held}, but ${n === 1 ? 'one warning is' : n + ' warnings are'} still open. Clear ${n === 1 ? 'it' : 'them'} and the badge unlocks.` : 'No badge yet: the receipt for improvement lists the proof still owed and how far Bronze is.', held }; }
+  const id = score >= 100 ? 'platinum' : score >= 95 ? 'gold' : score >= 85 ? 'silver' : 'bronze', [tier, name] = AWARD_NAMES[id], ok = r.review_status === 'approved';
+  return { kind: 'badge', key: id, id, approved: ok, title: `${tier} badge · “${name}”`, text: ok ? `Awarded: approved by ${r.reviewer || 'a human reviewer'}.` : 'Earned by the evidence score; it unlocks when a reviewer approves this check.' };
+}
+function awardBlock(r, src) {
+  const a = awardInfo(r);
+  if (a.kind === 'none') return `<div class="award"><div><b>Award</b><div class="muted">${esc(a.text)}</div></div></div>`;
+  return `<div class="award"><img src="${src || AWARD_IMG + a.key + '.png'}" width="96" height="96" alt="${esc(a.title)}"${a.kind === 'badge' && !a.approved ? ' style="opacity:.45"' : ''}><div><b>${esc(a.title)}</b><div class="muted">${esc(a.text)}</div></div></div>`;
+}
+const AWARD_CSS = '.award{display:flex;gap:14px;align-items:center;margin:10px 0 4px;padding:10px 14px;border:1px solid #ddd;border-radius:10px;background:#fafaf6}.award img{flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}';
+function awardDataUrl(r) {     // the medal or receipt drawn with this check's score, embedded in the downloaded report
+  try { const a = awardInfo(r); if (a.kind === 'none') return '';
+    const c = document.createElement('canvas'); c.width = c.height = 264; const x = c.getContext('2d'); x.scale(2, 2);
+    if (a.kind === 'receipt') drawMiniReceipt(x, a.held ? 'HOLD' : '<70');
+    else { const sc = Number(r.score_pct) || 0; drawCoin(x, 66, 66, 60, BADGES.find(b => b.id === a.id), { mini: true, center: (sc % 1 === 0 ? fmt(sc, 0) : fmt(sc, 1)) + '%' }); }
+    return c.toDataURL('image/png'); } catch (e) { return ''; }
+}
 function reportHTML(r) {
   const tr = asObj(r.test_results), lines = asObj(r.line_results), flags = asObj(r.governance_flags), recs = recommendations(r);
   const now = new Date(), stamp = now.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
@@ -1074,7 +1099,7 @@ function reportHTML(r) {
 h1{font-size:22pt;margin:0 0 4px}h2{font-size:14pt;margin:22px 0 8px;border-bottom:2px solid #187a00;padding-bottom:4px}
 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.brand{display:flex;align-items:center;gap:8px;font:700 17pt 'Space Grotesk',Arial,sans-serif;letter-spacing:-.3px}.brand sup{font-size:7pt;margin-left:1px}
 .muted{color:#4a4a45}.verdict{display:inline-block;padding:4px 12px;border:2px solid ${vc};color:${vc};border-radius:999px;font-weight:700}
-.big{display:flex;gap:12px;margin:12px 0}.big div{flex:1;border:1px solid #ccc;border-radius:8px;padding:10px}.big b{display:block;font-size:20pt}
+${AWARD_CSS}.big{display:flex;gap:12px;margin:12px 0}.big div{flex:1;border:1px solid #ccc;border-radius:8px;padding:10px}.big b{display:block;font-size:20pt}
 table{width:100%;border-collapse:collapse;font-size:10.5pt}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #ddd;vertical-align:top}th{background:#f0f0e9}
 .no{color:#c42626;font-weight:700}.yes{color:#187a00;font-weight:700}.box{border:1px solid #ccc;border-radius:8px;padding:10px 12px;background:#fafaf7}
 ol li{margin-bottom:6px}.foot{margin-top:28px;font-size:9.5pt;color:#4a4a45;border-top:1px solid #ccc;padding-top:8px;display:flex;gap:10px;align-items:center}.foot svg{flex:none}
@@ -1084,12 +1109,13 @@ ${needsReceipt(r) ? RECEIPT_CSS : ''}</style></head><body>
 <div class="top"><div><div class="brand">${LOGO_SVG_LIGHT}<span class="wm">ProofPoint<sup>™</sup></span></div><div class="muted">Evidence report for a renewable energy claim</div></div><div class="muted" style="text-align:right">Generated ${esc(stamp)}${r.id ? '<br>Check #' + esc(r.id) : ''}${r.demo ? '<br><b>Demo data</b>' : ''}</div></div>
 <h1>“${esc(r.claim_text)}”</h1>
 <p><span class="verdict">${esc(r.verdict)}</span> &nbsp; Evidence score <b>${fmt(r.score_pct, 1)}%</b></p>
+${awardBlock(r, awardDataUrl(r))}
 ${asObj(r.claim_attachments || []).length ? `<p class="muted">Claim source file(s), kept with the check in ProofPoint: ${asObj(r.claim_attachments).map(a => esc(a.name)).join(', ')}</p>` : ''}
 <table>${row('Claimant', r.claimant)}${row('Site', r.site)}${row('Reporting year', r.reporting_year)}${row('Country', r.country || '')}${row('Review status', String(r.review_status || 'pending_human_review').replace(/_/g, ' ') + (r.reviewer ? ' by ' + r.reviewer : ''))}</table>
 <div class="big"><div>Claimed<b>${fmt(r.claimed_mwh)} MWh</b></div><div>Verified<b>${fmt(r.verified_mwh)} MWh</b></div><div>Gap<b>${fmt(Math.max(0, r.claimed_mwh - r.verified_mwh))} MWh</b></div></div>
 <h2>Findings: the five tests</h2><table><tr><th>Test</th><th>Result</th><th>What it checks</th></tr>${TESTS.map(([k, n, , , d]) => { const t = tr[k] || { passed: 0, of: 0 }; return `<tr><td>${esc(n)}</td><td class="${t.passed === t.of && t.of ? 'yes' : 'no'}">passed ${t.passed} of ${t.of}</td><td>${esc(d)}</td></tr>`; }).join('')}</table>
 <h2>Evidence, line by line</h2><table><tr><th>Odoo PO</th><th>Vendor</th><th>Vendor ref</th><th>MWh</th><th>Certificates</th><th>Verified</th><th>Reason</th></tr>${lines.map(l => `<tr><td>${esc(l.odoo_po)}</td><td>${esc(l.vendor)}</td><td>${esc(l.vendor_ref)}</td><td>${fmt(l.mwh)}</td><td>${esc((l.certificates || []).join(', ') || 'None')}</td><td class="${l.verified ? 'yes' : 'no'}">${l.verified ? 'Yes' : 'No'}</td><td>${esc(l.reason)}</td></tr>`).join('')}</table>
-${needsReceipt(r) ? `<h2>Receipt for improvement</h2>${receiptHTML(r)}` : ''}<h2>Recommendations</h2><ol>${recs.map(([, t]) => `<li>${esc(t)}</li>`).join('')}</ol>
+${needsReceipt(r) ? `<h2>Receipt for improvement</h2>${receiptHTML(r)}` : ''}${r.review_notes ? `<h2>Reviewer notes</h2><div class="box">${esc(r.review_notes).replace(/\n/g, '<br>')}${r.notes_by ? `<div class="muted" style="margin-top:6px">${esc(r.notes_by)}${r.notes_at ? ', ' + esc(String(r.notes_at).slice(0, 16).replace('T', ' ')) : ''}</div>` : ''}</div>` : ''}<h2>Recommendations</h2><ol>${recs.map(([, t]) => `<li>${esc(t)}</li>`).join('')}</ol>
 ${r.ai_recommended_wording ? `<h2>Recommended wording</h2><div class="box">${esc(r.ai_recommended_wording)}</div>` : ''}
 ${r.ai_summary ? `<h2>AI explanation (pending human review unless approved above)</h2><div class="box">${esc(r.ai_summary)}</div>` : ''}
 ${asObj(r.ai_sources || []).length ? `<h2>Sources the AI quoted</h2><table><tr><th>Ref</th><th>Document</th><th>Quote (checked word for word)</th></tr>${asObj(r.ai_sources).map(x => `<tr><td>${esc(x.id)}</td><td>${esc(x.title)}<br><span class="muted">${esc(x.section)} · ${esc(x.source_file)}</span></td><td>“${esc(x.quote)}”</td></tr>`).join('')}</table>` : ''}
@@ -1271,25 +1297,51 @@ async function loadReview() {
     $('whoami').textContent = (myEmail || myName) ? L('Signed in as ' + (myEmail || myName)) : '';
     reviewers = await sql('select email, claude_user_id from public.reviewers;');
     const allowed = !!((myEmail && reviewers.some(r => (r.email || '').toLowerCase() === myEmail)) || (myId && reviewers.some(r => r.claude_user_id === myId)));
-    const rows = await sql('select id, created_at, claim_text, verdict, score_pct, review_status, reviewer, governance_flags from public.claim_checks order by created_at desc limit 50;');
+    const rows = await sql('select id, created_at, claim_text, verdict, score_pct, review_status, reviewer, governance_flags, review_notes, notes_by, notes_at from public.claim_checks order by created_at desc limit 50;');
     let h = '';
     if (!allowed) {
       h += `<aside class="pp-callout" role="note">${I('lock', { size: 22 })}<div><h4>You can read the queue but not approve yet</h4><p style="margin:0">${!(myEmail || myId) ? "This page couldn't tell who you are on claude.ai, so it can't record you as a reviewer. Reload the page and choose Allow when it asks to see your profile." : (myEmail || myName ? 'You (' + esc(myEmail || myName) + ') are' : 'You are') + ' not on the reviewer list yet.' + (isOwner ? '' : ' Ask the app owner to add you.')}</p>${isOwner && (myEmail || myId) ? `<button class="pp-btn pp-btn--secondary" id="addMe" style="margin-top:12px">${I('reviewer')}Add me as a reviewer</button>` : ''}</div></aside>`;
     }
     if (!rows.length) h += `<section class="pp-card pp-empty"><div data-pp-ill="empty-clean"></div><h3>No claims yet.</h3><p>Suspiciously clean.</p></section>`;
-    else h += `<section class="pp-card" style="padding:0;overflow:hidden"><table class="pp-table"><thead><tr><th>Date</th><th>Claim</th><th>Verdict</th><th style="text-align:right">Score</th><th>Award</th><th>Status</th><th><span class="sr">Open</span></th></tr></thead><tbody>${rows.map(r => `<tr>
+    else h += `<section class="pp-card" style="padding:0;overflow:hidden"><table class="pp-table"><thead><tr><th>Date</th><th>Claim</th><th>Verdict</th><th style="text-align:right">Score</th><th>Award</th><th>Status</th><th>Notes</th><th><span class="sr">Open</span></th></tr></thead><tbody>${rows.map(r => `<tr>
       <td data-label="Date" class="pp-mono">${esc(String(r.created_at).slice(0, 16).replace('T', ' '))}</td><td data-label="Claim">${esc(r.claim_text)}</td><td data-label="Verdict">${verdictBadge(r.verdict)}</td>
       <td data-label="Score" class="pp-num">${fmt(r.score_pct, 1)}%</td><td data-label="Award">${awardCell(r)}</td><td data-label="Status">${esc(r.review_status.replace(/_/g, ' '))}${r.reviewer ? ' · ' + esc(r.reviewer) : ''}</td>
+      <td data-label="Notes" class="notes-cell" data-notes="${Number(r.id)}">${notesView(r, allowed)}</td>
       <td><button class="pp-btn pp-btn--ghost" data-open="${Number(r.id)}">Open</button></td></tr>`).join('')}</tbody></table></section>`;
     h += '<div id="reviewDetail" style="display:grid;gap:var(--space-6)"></div>';
     box.innerHTML = h; arabize(box); PP.hydrate(box);
     const add = $('addMe'); if (add) add.onclick = async () => { add.disabled = true; try { await sql(`insert into public.reviewers (email, claude_user_id, display_name) values (${qn(myEmail)}, ${qn(myId)}, ${qn(myName || null)}) on conflict do nothing;`); PP.toast("You're on the reviewer list."); loadReview(); } catch (e) { add.disabled = false; PP.toast("Couldn't add you. Please try again.", { tone: 'error' }); } };
     box.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openCheck(Number(b.dataset.open), allowed));
     box.querySelectorAll('[data-award]').forEach(b => b.onclick = () => openCheck(Number(b.dataset.award), allowed, true));
-    paintAwards(box);
+    paintAwards(box); wireNotes(box, rows, allowed);
   } catch (e) {
     box.innerHTML = `<section class="pp-card pp-empty"><div data-pp-ill="error-lost-courier"></div><h3>Our evidence courier got lost.</h3><p>Please try again in a moment.</p><pre class="pp-details">${esc(e.message || e)}</pre></section>`; PP.hydrate(box);
   }
+}
+// Notes column: comments a reviewer adds after the check. Reviewers can add or edit them; everyone else reads them.
+function notesView(r, allowed) {
+  const has = !!(r.review_notes && r.review_notes.trim());
+  return `<div class="notes-text${has ? '' : ' pp-muted'}">${has ? esc(r.review_notes) : L('No notes')}</div>${has && r.notes_by ? `<div class="caption pp-muted">${esc(r.notes_by)}${r.notes_at ? ' · ' + esc(String(r.notes_at).slice(0, 16).replace('T', ' ')) : ''}</div>` : ''}${allowed ? `<button type="button" class="pp-link notes-edit" data-nedit="${Number(r.id)}">${L(has ? 'Edit note' : 'Add note')}</button>` : ''}`;
+}
+function wireNotes(box, rows, allowed) {
+  if (!allowed) return;
+  box.querySelectorAll('[data-nedit]').forEach(b => b.onclick = () => {
+    const id = Number(b.dataset.nedit), r = rows.find(x => Number(x.id) === id), cell = box.querySelector(`[data-notes="${id}"]`);
+    cell.innerHTML = `<label class="sr" for="nt${id}">${L('Notes for check')} ${id}</label><textarea class="pp-input notes-input" id="nt${id}" maxlength="2000" rows="3" placeholder="${esc(L('What did the test show? What happens next?'))}">${esc(r.review_notes || '')}</textarea>
+      <div class="row" style="gap:6px;margin-top:6px"><button type="button" class="pp-btn pp-btn--primary" data-nsave>${L('Save')}</button><button type="button" class="pp-btn pp-btn--ghost" data-ncancel>${L('Cancel')}</button></div>`;
+    const ta = cell.querySelector('textarea'); ta.focus();
+    const back = () => { cell.innerHTML = notesView(r, allowed); wireNotes(cell, rows, allowed); };
+    cell.querySelector('[data-ncancel]').onclick = back;
+    ta.addEventListener('keydown', e => { if (e.key === 'Escape') back(); });
+    cell.querySelector('[data-nsave]').onclick = async e => {
+      const btn = e.currentTarget, v = ta.value.trim().slice(0, 2000); btn.disabled = true;
+      try {
+        const out = await sql(`update public.claim_checks set review_notes = ${v ? q(v) : 'null'}, notes_by = ${v ? q(meWho()) : 'null'}, notes_at = ${v ? 'now()' : 'null'} where id = ${id} and ${amReviewerSQL()} returning review_notes, notes_by, notes_at;`);
+        if (!out.length) throw new Error('not saved');
+        Object.assign(r, out[0]); back(); PP.toast(v ? "Note saved." : "Note removed.");
+      } catch (err) { btn.disabled = false; PP.toast("Couldn't save the note. Please try again.", { tone: 'error' }); }
+    };
+  });
 }
 // Award column: the medal or receipt each check earns. A badge counts as awarded once a reviewer approves it;
 // until then it shows faded, and a rejected check gets nothing.
