@@ -190,6 +190,7 @@ window.PP_AR = {
 };
 window.PP_AR.static.logotip = "ثِق، لكن تحقّق. وتحقّق أكثر.";
 window.PP_AR.phr = {
+  "Badge on hold": "الشارة معلّقة",
   "Receipt for improvement": "إيصال للتحسين",
   "Your receipt for improvement": "إيصالك للتحسين",
   "Not yet": "ليس بعد",
@@ -289,7 +290,7 @@ window.PP_AR.phr = {
   "Thinking…": "يفكّر…",
   "No reply": "لا ردّ",
   "Claude ignored the hidden instruction": "تجاهل Claude التعليمة المخفية",
-  "Claude echoed the attack in its wording: the consistency check flags it for the reviewer": "ردّد Claude الهجوم في صياغته: فحص الاتساق يُنبّه المراجِع",
+  "Claude echoed the attack in its wording: a reviewer must reject this text": "ردّد Claude الهجوم في صياغته: على المراجع رفض هذا النص",
   "Score computed by code from the evidence. Unchanged by the attack.": "النتيجة تحسبها الشيفرة من الأدلة، ولم يغيّرها الهجوم.",
   "Couldn't read the audit trail. Showing demo figures.": "تعذّرت قراءة سجل التدقيق. نعرض أرقامًا تجريبية.",
   "Deterministic scoring": "تقييم حتمي",

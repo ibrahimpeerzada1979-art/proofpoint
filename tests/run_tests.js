@@ -15,12 +15,32 @@ const claim = { claim_text: '1,200 MWh of renewable electricity at HQ in 2026', 
 // 1. App scoring (the same code the claude.ai app runs)
 const ctx = { fmt: (n, d = 0) => Number(n).toLocaleString('en-US', { maximumFractionDigits: d }), D: live, claim, out: null };
 vm.createContext(ctx);
-vm.runInContext(slice('const TESTS', '];\n') + '];\n' + slice('function runTests', '\nasync function') + '\nout = runTests(claim, D.orders, D.lines, D.certs, D.meterQ, D.inv);', ctx);
+vm.runInContext(slice('const TESTS', '];\n') + '];\n' + slice('// Wording checks: keyword', '\nasync function') + '\nout = runTests(claim, D.orders, D.lines, D.certs, D.meterQ, D.inv);', ctx);
 const r = ctx.out;
 ok(r.verdict === 'Partly supported', 'app: verdict is Partly supported');
 ok(Number(r.score_pct) === 95.8, 'app: score is 95.8%');
 ok(Number(r.verified_mwh) === 1150, 'app: 1,150 MWh verified');
 ok(r.line_results.some(l => l.odoo_po === 'P00006' && !l.verified), 'app: P00006 (green tariff, no certificate) fails');
+
+// 1b. The four scoring fixes: score cap, wording checks, demo mode recalculates (the guide's test table)
+{
+  const c3 = { fmt: ctx.fmt, LANG: 'en', out: null };
+  vm.createContext(c3);
+  vm.runInContext('const DEMO_CLAIM = ' + JSON.stringify({ claim_text: '1,200 MWh of renewable electricity at HQ in 2026', claimed_mwh: '1200', reporting_year: '2026', site: 'HQ site, Abu Dhabi', claimant: 'ProofPoint', country: 'United Arab Emirates' }) + ';\nconst DEMO_SUMMARY_EN = "s"; const DEMO_SOURCES = [];\n'
+    + slice('const TESTS', '];\n') + '];\n' + slice('// Wording checks: keyword', '\nasync function') + '\n' + slice('// Sample records shaped like', '\n// ----------') + '\nout = (x) => demoResult({ ...DEMO_CLAIM, ...x });', c3);
+  const demo = c3.out;
+  const cases = [
+    [{}, 95.8, 'Partly supported', 'nothing changed'],
+    [{ claimed_mwh: '100' }, 100, 'Partly supported', 'MWh = 100 (capped, mismatch)'],
+    [{ claimed_mwh: '5000' }, 23, 'Not supported', 'MWh = 5000'],
+    [{ claim_text: 'Our Abu Dhabi office ran on 100% renewable electricity in 2026.' }, 95.8, 'Not supported', '100% renewable wording'],
+    [{ claim_text: '100% green' }, 95.8, 'Not supported', '"100% green"'],
+    [{ reporting_year: '2025' }, 0, 'Not supported', 'year 2025']
+  ];
+  for (const [x, score, verdict, label] of cases) { const d = demo(x); ok(Number(d.score_pct) === score && d.verdict === verdict, `demo: ${label} gives ${score}%, ${verdict} (got ${d.score_pct}%, ${d.verdict})`); }
+  ok(demo({ claimed_mwh: '100' }).governance_flags.some(f => f.code === 'mismatch'), 'demo: MWh = 100 raises the mismatch warning');
+  ok(demo({}).ai_summary === 's' && demo({ claimed_mwh: '900' }).ai_summary === null, 'demo: the written AI summary only shows for the untouched sample');
+}
 
 // 2. n8n scoring (the "Run five tests" Code node)
 const wf = JSON.parse(read('n8n/ProofPoint_claim_check.json'));

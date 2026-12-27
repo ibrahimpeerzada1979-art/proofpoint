@@ -96,6 +96,17 @@ async function odoo(model, domain, fields) {
 const q = s => "'" + String(s).replace(/'/g, "''") + "'";
 
 // ---------- the five tests (same logic as the n8n "Run five tests" node) ----------
+// Wording checks: keyword lists, so they catch the common cases, not every phrasing.
+const VAGUE_RE = /\b(eco[-\s]?friendly|green(er|est)?|sustainable|clean|planet[-\s]friendly|climate[-\s]positive|carbon[-\s]neutral)\b/i;
+const ABSOLUTE_RE = /\b100\s*%|\b(entirely|fully|completely|exclusively)\b|\ball (of )?(our )?(electricity|power|energy)\b/i;
+// A governance flag as text, in the page's language. Older saved checks hold plain strings.
+const FLAG_AR = {
+  zero_factor: f => 'معامل انبعاثات صفري بالطريقة السوقية دون شهادات',
+  mismatch: f => `المُطالَب به ${fmt(f.claimed)} MWh لكن مشتريات الطاقة المتجددة تبلغ ${fmt(f.bought)} MWh`,
+  vague: f => 'صياغة خضراء مبهمة: اذكر التقنية والكمية والسنة بدلًا منها',
+  absolute: f => `صياغة مطلقة، لكن ما ثبت هو ${fmt(f.score, 1)}% فقط`
+};
+const flagText = f => typeof f === 'string' ? f : (LANG === 'ar' && f.code && FLAG_AR[f.code] ? FLAG_AR[f.code](f) : f.issue || '');
 function runTests(claim, orders, lines, certs, meterQ, inv) {
   const m2o = v => Array.isArray(v) ? v : [v, String(v)];
   const orderById = Object.fromEntries(orders.map(o => [o.id, o]));
@@ -127,13 +138,19 @@ function runTests(claim, orders, lines, certs, meterQ, inv) {
       reason: ok ? 'All five tests passed' : (!has ? 'No certificate found for this vendor reference' : 'Failed: ' + Object.keys(t).filter(k => !t[k]).join(', ')) };
   });
   const verified = line_results.reduce((s, r) => s + r.verified_mwh, 0);
-  const score = Math.round(verified / claim.claimed_mwh * 1000) / 10;
-  const verdict = score >= 99 ? 'Supported' : score >= 90 ? 'Partly supported' : 'Not supported';
+  const bought = renew.reduce((s, x) => s + Number(x.line.product_qty), 0);
+  const score = claim.claimed_mwh > 0 ? Math.min(100, Math.round(verified / claim.claimed_mwh * 1000) / 10) : 0;
+  const mismatch = Math.abs(bought - claim.claimed_mwh) > 0.001;
+  const text = String(claim.claim_text || ''), vague = VAGUE_RE.test(text), absolute = ABSOLUTE_RE.test(text);
+  let verdict = score >= 99 ? 'Supported' : score >= 90 ? 'Partly supported' : 'Not supported';
+  if (absolute && score < 100) verdict = 'Not supported';
+  else if (verdict === 'Supported' && (mismatch || vague)) verdict = 'Partly supported';
   const test_results = Object.fromEntries(TESTS.map(([k]) => [k, { passed: line_results.filter(r => r.tests[k]).length, of: line_results.length }]));
   const flags = inv.filter(r => r.scope2_method === 'market-based' && !r.evidence_certificates && Number(r.kgco2e_per_unit) === 0)
-    .map(r => ({ line_id: r.line_id, issue: 'Market-based zero factor without certificates' }));
-  const bought = renew.reduce((s, x) => s + Number(x.line.product_qty), 0);
-  if (Math.abs(bought - claim.claimed_mwh) > 0.001) flags.push({ issue: `Claimed ${fmt(claim.claimed_mwh)} MWh but renewable purchases total ${fmt(bought)} MWh` });
+    .map(r => ({ code: 'zero_factor', line_id: r.line_id, issue: 'Market-based zero factor without certificates' }));
+  if (mismatch) flags.push({ code: 'mismatch', claimed: claim.claimed_mwh, bought, issue: `Claimed ${fmt(claim.claimed_mwh)} MWh but renewable purchases total ${fmt(bought)} MWh` });
+  if (vague) flags.push({ code: 'vague', issue: 'Vague green wording: name the technology, volume and year instead' });
+  if (absolute && score < 100) flags.push({ code: 'absolute', score, issue: `Absolute wording, but only ${fmt(score, 1)}% is proven` });
   return { ...claim, verified_mwh: verified, score_pct: score, verdict, test_results, line_results, governance_flags: flags };
 }
 
@@ -409,7 +426,7 @@ async function drawBadge(r, size = 'square') {
 const BAND = { platinum: '100%', gold: '95–99%', silver: '85–94%', bronze: '70–84%', receipt: 'Under 70%' };
 const MINI = { platinum: '100', gold: '95+', silver: '85+', bronze: '70+' };
 function legendHTML(r) {
-  const mine = (badgeFor(r) || { id: 'receipt' }).id;
+  const mine = needsReceipt(r) ? 'receipt' : badgeFor(r).id;
   return `<div class="badge-legend"><div class="row" style="gap:8px;justify-content:space-between;flex-wrap:wrap"><span class="pp-overline">${L('Badge legend')}</span><span class="caption pp-muted">${L('Earned by evidence score; unlocked by a human sign-off.')}</span></div>
     <ol class="legend-list">${[...BADGES, RECEIPT_ROW].map(b => `<li class="legend-item${b.id === mine ? ' is-mine' : ''}"><canvas class="legend-coin" data-coin="${b.id}" width="132" height="132" aria-hidden="true"></canvas>
       <div><div class="legend-tier">${esc(L(b.tier))}</div><div class="legend-name">${esc(b.name)}</div><div class="caption pp-muted">${esc(L(BAND[b.id]))}</div>${b.id === mine ? `<span class="legend-you">${L('This check')}</span>` : ''}</div></li>`).join('')}</ol></div>`;
@@ -429,11 +446,23 @@ const OWED_NOTE = {
   no_double_counting: () => 'some MWh tried to clock in twice',
   rule_fit: () => 'right energy, wrong rulebook'
 };
+// No badge below 70%, and none while a governance warning is open: the receipt shows what to clear.
+const flagList = r => asObj(r.governance_flags || []);
+const needsReceipt = r => (Number(r.score_pct) || 0) < 70 || flagList(r).length > 0;
+const tierName = s => s >= 100 ? 'Platinum' : s >= 95 ? 'Gold' : s >= 85 ? 'Silver' : 'Bronze';
 function receiptData(r) {
   const tr = asObj(r.test_results), claimed = Number(r.claimed_mwh) || 0, proven = Number(r.verified_mwh) || 0, score = Number(r.score_pct) || 0;
   const d = { claimed, proven, due: Math.max(0, Math.round((claimed - proven) * 10) / 10), score, toBronze: Math.max(0, Math.ceil((70 - score) * 10) / 10) };
-  d.items = TESTS.map(([k, name]) => { const t = tr[k] || {}, ok = t.of ? t.passed >= t.of : true; return { name, ok, note: ok ? '' : OWED_NOTE[k](d) }; });
+  // An order with no certificate fails every test; list it once, and judge the tests on the certified orders.
+  const lines = Array.isArray(asObj(r.line_results)) ? asObj(r.line_results) : [];
+  const noCert = lines.filter(l => !l.verified && !(l.certificates || []).length), certified = lines.filter(l => (l.certificates || []).length);
+  d.items = TESTS.map(([k, name]) => { const t = tr[k] || {}, ok = lines.length ? certified.every(l => l.tests && l.tests[k]) : (t.of ? t.passed >= t.of : true); return { name, ok, note: ok ? '' : OWED_NOTE[k](d) }; });
+  d.testsOwed = d.items.filter(i => !i.ok).length;
+  d.items.push(...noCert.map(l => ({ name: 'Certificates for ' + l.odoo_po, ok: false, note: `${fmt(l.mwh)} MWh bought with no certificate` })));
+  d.flags = flagList(r).map(f => typeof f === 'string' ? f : f.issue || '');
+  d.items.push(...d.flags.map(f => ({ name: 'Warning cleared', ok: false, note: f })));
   d.owed = d.items.filter(i => !i.ok).length;
+  d.held = score >= 70 && d.flags.length > 0 ? tierName(score) : '';
   d.wording = r.ai_recommended_wording || (proven > 0 ? `In ${r.reporting_year || 'the reporting year'}, ${fmt(proven)} MWh of the electricity used at ${r.site || 'our site'} was matched with renewable energy certificates.` : 'Nothing to publish yet: hold the claim until the evidence arrives.');
   d.when = new Date(r.created_at || Date.now()).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
   d.no = r.id ? 'Check no. ' + r.id : 'Demo check';
@@ -444,7 +473,7 @@ const RECEIPT_COPY = {
   terms: 'Membership: free · Excuses: non-refundable',
   accepted: 'ACCEPTED: certificates, meter reads, signed PPAs',
   declined: "DECLINED: vibes, adjectives, sunsets behind wind turbines, 'trust us'",
-  coach: d => `Not a red card. A training plan. The gap is ${fmt(d.due)} MWh, not a character flaw.`,
+  coach: d => d.held ? `The proof is there; the paperwork isn't. Clear ${d.flags.length === 1 ? 'one warning' : d.flags.length + ' warnings'} and ${d.held} is yours.` : `Not a red card. A training plan. The gap is ${fmt(d.due)} MWh, not a character flaw.`,
   origin: 'Every Gold badge started life as one of these.',
   refunds: ['No refunds on adjectives.', 'Unlimited retakes on evidence.'],
   keep: ['Keep this receipt. Bring the proof back', 'for a free upgrade.'],
@@ -482,7 +511,7 @@ async function drawReceipt(r) {
   rule(); d.items.forEach(i => { kv(i.name, i.ok ? 'PAID ✓' : 'OWED', i.ok ? paid : owed); if (!i.ok) left('↳ ' + i.note, mono(400, 25), mute, 26); });
   rule(); kv('Claimed', fmt(d.claimed) + ' MWh'); kv('Proven', fmt(d.proven) + ' MWh');
   kv('BALANCE DUE', fmt(d.due) + ' MWh of proof', ink, mono(600, 30)); kv('Evidence score', fmt(d.score, 1) + '%');
-  kv('Distance to Bronze', '+' + fmt(d.toBronze, 1) + ' pts', paid);
+  if (d.held) kv('Badge on hold', d.held + ', once cleared', paid); else kv('Distance to Bronze', '+' + fmt(d.toBronze, 1) + ' pts', paid);
   y += 14; add({ k: 'stamp' }, 96);
   rule(); left(RECEIPT_COPY.accepted, mono(400, 25), ink); left(RECEIPT_COPY.declined, mono(400, 25), mute);
   rule(); left('CHANGE GIVEN (safe to publish today):', mono(600, 26)); left('“' + d.wording + '”', mono(400, 26));
@@ -527,8 +556,10 @@ function receiptCard(r) {
     <div class="badge-wrap">
       <div class="receipt-frame"><img class="receipt-img" data-receipt-img alt="${esc(`Receipt for improvement: ${fmt(d.proven)} of ${fmt(d.claimed)} MWh proven, ${fmt(d.due)} MWh of proof still due, ${d.owed} of 5 tests owed`)}"><div class="pp-skel badge-skel" data-receipt-skel></div></div>
       <div class="badge-side">
-        <div class="badge-name">${L('Balance due')}: ${fmt(d.due)} MWh ${L('of proof')}</div>
-        <p class="body" style="margin:0">${esc(LANG === 'ar' ? `لا شارة بعد، لكن لديك قائمة مهام مفصّلة جدًا: ${d.owed} من 5 اختبارات مستحقة، والبرونزية على بُعد ${fmt(d.toBronze, 1)} نقطة.` : `No badge yet, but a very itemised to-do list. ${d.owed} of 5 tests are owed, and Bronze is ${fmt(d.toBronze, 1)} points away.`)}</p>
+        <div class="badge-name">${d.held ? `${L('Badge on hold')}: ${esc(L(d.held))}` : `${L('Balance due')}: ${fmt(d.due)} MWh ${L('of proof')}`}</div>
+        <p class="body" style="margin:0">${esc(d.held
+          ? (LANG === 'ar' ? `النتيجة ${fmt(d.score, 1)}% تستحق ${L(d.held)}، لكن ${d.flags.length} من علامات الحوكمة مفتوحة. عالِجها وتُفتح الشارة.` : `The score of ${fmt(d.score, 1)}% earns ${d.held}, but ${d.flags.length === 1 ? 'one governance warning is' : d.flags.length + ' governance warnings are'} still open. Clear ${d.flags.length === 1 ? 'it' : 'them'} and the badge unlocks.`)
+          : (LANG === 'ar' ? `لا شارة بعد، لكن لديك قائمة مهام مفصّلة جدًا: ${d.owed - d.flags.length} بنود مستحقة، والبرونزية على بُعد ${fmt(d.toBronze, 1)} نقطة.` : `No badge yet, but a very itemised to-do list. ${d.owed - d.flags.length === 1 ? 'One item is' : (d.owed - d.flags.length) + ' items are'} owed, and Bronze is ${fmt(d.toBronze, 1)} points away.`))}</p>
         <p class="body" style="margin:0">${esc(L('Not a red card. A training plan. Every Gold badge started life as one of these.'))}</p>
         <p class="caption pp-muted" style="margin:0">${I('lock', { size: 14 })} ${L('Receipts stay private: download it, or get it emailed with the report. No social buttons, by design.')}</p>
         <p class="caption pp-muted" style="margin:0">${I(state === 'approved' ? 'supported' : state === 'demo' ? 'flask' : 'clock', { size: 14 })} ${L(note)}</p>
@@ -557,7 +588,7 @@ function receiptHTML(r) {
   return `<div class="rcpt"><div class="rc">${LOGO_SVG_LIGHT}<b>ProofPoint™</b></div><div class="rc m">${esc(RECEIPT_COPY.shop)}<br>${esc(RECEIPT_COPY.terms)}</div>
 <div class="rc t">RECEIPT FOR IMPROVEMENT</div><div class="rc m">${esc(d.no)} · ${esc(d.when)}</div><hr>
 <table>${d.items.map(i => row(i.name, i.ok ? 'PAID ✓' : 'OWED', i.ok ? 'ok' : 'no') + (i.ok ? '' : `<tr><td colspan="2" class="m">&nbsp;&nbsp;↳ ${esc(i.note)}</td></tr>`)).join('')}</table><hr>
-<table>${row('Claimed', fmt(d.claimed) + ' MWh')}${row('Proven', fmt(d.proven) + ' MWh')}<tr><td><b>BALANCE DUE</b></td><td class="r"><b>${esc(fmt(d.due))} MWh of proof</b></td></tr>${row('Evidence score', fmt(d.score, 1) + '%')}${row('Distance to Bronze', '+' + fmt(d.toBronze, 1) + ' pts', 'ok')}</table><hr>
+<table>${row('Claimed', fmt(d.claimed) + ' MWh')}${row('Proven', fmt(d.proven) + ' MWh')}<tr><td><b>BALANCE DUE</b></td><td class="r"><b>${esc(fmt(d.due))} MWh of proof</b></td></tr>${row('Evidence score', fmt(d.score, 1) + '%')}${d.held ? row('Badge on hold', d.held + ', once cleared', 'ok') : row('Distance to Bronze', '+' + fmt(d.toBronze, 1) + ' pts', 'ok')}</table><hr>
 <div>${esc(RECEIPT_COPY.accepted)}</div><div class="m">${esc(RECEIPT_COPY.declined)}</div><hr>
 <div><b>CHANGE GIVEN (safe to publish today):</b><br>“${esc(d.wording)}”</div><hr>
 <div class="rc"><b>COACH'S NOTE</b><br>${esc(RECEIPT_COPY.coach(d))}<br>${esc(RECEIPT_COPY.origin)}</div>
@@ -614,7 +645,7 @@ async function saveBadge(r, size) {
   if (downloads) { await downloads.save({ filename: name, data: blob }); return name; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return name;
 }
-window.__ppBadges = { drawBadge, drawReceipt, drawI4, shareCard, setDownloads: d => { downloads = d; }, receiptData, badgeCaption, SOCIAL, render: r => renderResult(r), report: r => reportHTML(r) };   // test hook
+window.__ppBadges = { drawBadge, drawReceipt, drawI4, shareCard, runScoreCheck, setDownloads: d => { downloads = d; }, receiptData, badgeCaption, SOCIAL, render: r => renderResult(r), report: r => reportHTML(r) };   // test hook
 function wireBadge(box, r) {
   const card = box.querySelector('.badge-card'); if (!card) return;
   paintLegend(card);
@@ -704,14 +735,30 @@ const DEMO_SOURCES = [
   { id: 'S1', doc_id: 'DEMO-OAP-GHG-2026-LA', title: 'Independent limited assurance statement, 2026 GHG statement', section: 'Other matter: renewable electricity claim', source_file: 'third-party/DEMO-OAP-GHG-2026-LA.pdf', quote: 'any public statement that counts it as renewable would not be supported' },
   { id: 'S2', doc_id: 'DEMO-OAP-ISO14001-2026-SA1', title: 'ISO 14001 surveillance audit report, 2026', section: 'OFI-1', source_file: 'third-party/DEMO-OAP-ISO14001-2026-SA1.pdf', quote: 'are recorded as renewable in the energy register without a check for supporting certificates' },
   { id: 'S3', doc_id: 'DEMO-IREC-AE-SFS1-2026Q1', title: 'Certificate redemption statement DEMO-IREC-AE-SFS1-2026Q1', section: 'Statement', source_file: 'certificates/DEMO-IREC-AE-SFS1-2026Q1.pdf', quote: 'Redeemed certificates are cancelled in the registry and cannot be transferred or claimed again.' }];
+// Sample records shaped like the live Odoo and Supabase rows, so demo mode runs the same five tests.
+function demoRecords() {
+  const Q = [[300, 1, 300, '01-01', '03-31'], [300, 301, 600, '04-01', '06-30'], [300, 601, 900, '07-01', '09-30'], [250, 901, 1150, '10-01', '12-31']];
+  const orders = [2, 3, 4, 5, 6].map(n => ({ id: n, name: 'P0000' + n, state: 'purchase',
+    partner_id: [n, n < 6 ? 'Sunfield Solar PPA LLC' : 'Gulf Green Power Trading FZE'],
+    partner_ref: n < 6 ? 'PPA-SUN-2026-Q' + (n - 1) : 'GGP-SPOT-0917' }));
+  const lines = orders.map((o, i) => ({ order_id: [o.id, o.name],
+    product_id: [1, i < 4 ? '[PP-EL-SOLAR] Solar PPA electricity (MWh)' : '[PP-EL-GREEN] Green tariff electricity (MWh)'],
+    product_qty: i < 4 ? Q[i][0] : 50 }));
+  const certs = Q.map(([mwh, from, to, start, end], i) => { const id = 'DEMO-IREC-AE-SFS1-2026Q' + (i + 1); return {
+    certificate_id: id, registry: 'I-REC', issuer: 'Demo issuer', serial_from: 'SFS-' + from, serial_to: 'SFS-' + to, mwh,
+    technology: 'Solar PV', generator_country: DEMO_CLAIM.country, production_start: '2026-' + start, production_end: '2026-' + end,
+    beneficiary: DEMO_CLAIM.claimant, consumption_site: DEMO_CLAIM.site, status: 'Redeemed',
+    linked_vendor_ref: 'PPA-SUN-2026-Q' + (i + 1), evidence_file: id + '.pdf' }; });
+  const meter = Q.map(([mwh], i) => ({ meter_type: 'PV generation feed', yr: 2026, qtr: i + 1, mwh }));
+  return { orders, lines, certs, meter };
+}
+// The written AI summary and sources only fit the untouched sample claim.
+const isSampleClaim = c => c.claim_text === DEMO_CLAIM.claim_text && Number(c.claimed_mwh) === 1200 && Number(c.reporting_year) === 2026 && c.site === DEMO_CLAIM.site && (c.claimant || DEMO_CLAIM.claimant) === DEMO_CLAIM.claimant;
 function demoResult(claim) {
-  const L = (po, ref, mwh, cert) => ({ odoo_po: po, vendor: 'Sunfield Solar PPA LLC', vendor_ref: ref, product: '[PP-EL-SOLAR] Solar PPA electricity (MWh)', mwh, certificates: [cert], certificate_mwh: mwh, evidence_files: [cert + '.pdf'], tests: { provenance: true, match: true, coverage: true, no_double_counting: true, rule_fit: true }, verified: true, verified_mwh: mwh, reason: 'All five tests passed' });
-  const lines = [L('P00002', 'PPA-SUN-2026-Q1', 300, 'DEMO-IREC-AE-SFS1-2026Q1'), L('P00003', 'PPA-SUN-2026-Q2', 300, 'DEMO-IREC-AE-SFS1-2026Q2'), L('P00004', 'PPA-SUN-2026-Q3', 300, 'DEMO-IREC-AE-SFS1-2026Q3'), L('P00005', 'PPA-SUN-2026-Q4', 250, 'DEMO-IREC-AE-SFS1-2026Q4'),
-    { odoo_po: 'P00006', vendor: 'Gulf Green Power Trading FZE', vendor_ref: 'GGP-SPOT-0917', product: '[PP-EL-GREEN] Green tariff electricity (MWh)', mwh: 50, certificates: [], certificate_mwh: 0, evidence_files: [], tests: { provenance: false, match: false, coverage: false, no_double_counting: false, rule_fit: false }, verified: false, verified_mwh: 0, reason: 'No certificate found for this vendor reference' }];
-  return { ...claim, claim_text: claim.claim_text, verified_mwh: 1150, score_pct: 95.8, verdict: 'Partly supported',
-    test_results: Object.fromEntries(TESTS.map(([k]) => [k, { passed: 4, of: 5 }])), line_results: lines, governance_flags: [],
-    ai_summary: DEMO_SUMMARY_EN, ai_sources: DEMO_SOURCES,
-    ai_recommended_wording: 'In 2026, 1,150 MWh of the electricity used at our HQ site in Abu Dhabi was matched with redeemed solar energy attribute certificates.',
+  const c = { ...DEMO_CLAIM, ...claim, claimed_mwh: Number(claim.claimed_mwh) || 0, reporting_year: Number(claim.reporting_year) || 0 };
+  const d = demoRecords(), r = runTests(c, d.orders, d.lines, d.certs, d.meter, []), sample = isSampleClaim(c);
+  return { ...r, ai_summary: sample ? DEMO_SUMMARY_EN : null, ai_sources: sample ? DEMO_SOURCES : [],
+    ai_recommended_wording: sample ? 'In 2026, 1,150 MWh of the electricity used at our HQ site in Abu Dhabi was matched with redeemed solar energy attribute certificates.' : null,
     ai_model: null, review_status: 'pending_human_review', demo: true };
 }
 
@@ -725,7 +772,7 @@ function recommendations(r) {
       : `Fix the failed tests for ${l.odoo_po} (${l.vendor_ref}): ${failed.join(', ')}.`]);
   });
   if (Number(r.score_pct) < 100) out.push(['megaphone', `Until the gap is closed, publish only the verified volume (${fmt(r.verified_mwh)} MWh), using the recommended wording.`]);
-  flags.forEach(f => out.push(['shield', 'Resolve the governance flag: ' + f.issue + (f.line_id ? ' (' + f.line_id + ')' : '') + '.']));
+  flags.forEach(f => out.push(['shield', (LANG === 'ar' ? 'عالِج علامة الحوكمة: ' : 'Resolve the governance flag: ') + flagText(f) + (f.line_id ? ' (' + f.line_id + ')' : '') + '.']));
   if ((r.review_status || 'pending_human_review') === 'pending_human_review') out.push(['reviewer', 'Get a named reviewer to approve this check before anything is published.']);
   if (Number(r.score_pct) >= 99) out.push(['trophy', 'Keep the certificates, meter data and purchase orders on file for audit.']);
   return out;
@@ -779,7 +826,7 @@ function renderResult(r, opts = {}) {
         <tr class="pp-row-detail" id="d${i}" hidden data-fail="${TESTS.filter(([k]) => !(l.tests && l.tests[k])).map(([k]) => k).join(' ')}"><td colspan="8"><div style="display:grid;gap:10px"><div class="pp-chiprow">${chips}</div><div class="pp-chiprow">${files}</div></div></td></tr>`;
     }).join('')}</tbody></table></section>`;
   const DEMO_AR = { s: 'أربعة من خمسة بنود أوامر شراء (من P00002 إلى P00005، بإجمالي 1,150 MWh) مدعومة بشهادات I-REC مُستردّة (من DEMO-IREC-AE-SFS1-2026Q1 إلى Q4) ضمن اتفاقية شراء الطاقة الشمسية مع Sunfield، وتجتاز الاختبارات الخمسة كلها. أما P00006 (GGP-SPOT-0917، 50 MWh تعرفة خضراء) فلا شهادة له، لذا لا يمكن احتسابه ضمن ادعاء الطاقة المتجددة. وقد توصّل مزوّد التأكيد المستقل إلى النتيجة نفسها [S1]، ونبّه مدقق ISO 14001 إلى تسجيل التعرفات الخضراء على أنها متجددة دون شهادات [S2]. والشهادات المُستردّة لا يمكن المطالبة بها مرة أخرى [S3].', w: 'في عام 2026، طوبقت 1,150 MWh من الكهرباء المستخدمة في موقع المقر الرئيسي في أبوظبي بشهادات سمات طاقة شمسية مُستردّة.' };
-  if (r.demo) { r = { ...r, ai_summary: LANG === 'ar' ? DEMO_AR.s : DEMO_SUMMARY_EN, ai_sources: DEMO_SOURCES, ai_recommended_wording: LANG === 'ar' ? DEMO_AR.w : demoResult(r).ai_recommended_wording }; }
+  if (r.demo && r.ai_summary) { r = { ...r, ai_summary: LANG === 'ar' ? DEMO_AR.s : DEMO_SUMMARY_EN, ai_sources: DEMO_SOURCES, ai_recommended_wording: LANG === 'ar' ? DEMO_AR.w : demoResult(r).ai_recommended_wording }; }
   const srcs = asObj(r.ai_sources || []), srcIds = new Set(srcs.map(x => x.id));
   const sum = r.ai_summary ? PP.wrapTerms(String(r.ai_summary)).replace(/\[(S\d+)\]/g, (m, id) => srcIds.has(id) ? `<button type="button" class="cite" data-src="${id}" aria-label="Source ${id}">${id}</button>` : '') : '<span class="pp-muted">No AI explanation for this check.</span>';
   const srcBlock = srcs.length ? `<div class="srcs"><div class="row" style="gap:8px"><span class="pp-overline">Sources the AI quoted</span>${I('info', { size: 14, label: 'Each quote is checked word for word against the document. A quote that is not found is dropped.' })}</div>
@@ -789,12 +836,12 @@ function renderResult(r, opts = {}) {
     <p class="body" style="margin:0">${sum}</p>
     ${srcBlock}
     ${r.ai_recommended_wording ? `<div><div class="pp-overline" style="margin-bottom:8px">Recommended wording</div><div class="pp-wording" id="wording">${esc(r.ai_recommended_wording)}</div></div><div><button class="pp-btn pp-btn--secondary" id="copyWording">${I('copy')}Copy safe wording</button></div>` : ''}</section>`;
-  const flagItems = flags.map(f => `<li>${esc(f.issue)}${f.line_id ? ' (' + esc(f.line_id) + ')' : ''}</li>`);
+  const flagItems = flags.map(f => `<li>${esc(flagText(f))}${f.line_id ? ' (' + esc(f.line_id) + ')' : ''}</li>`);
   if (status === 'pending_human_review') flagItems.push(`<li>This result is pending ${T('human review', 'Human-in-the-loop')} and must not be published yet.</li>`);
   h += `<section class="pp-card"><div class="sec-head"><span class="pp-badge-icon pp-badge-icon--neon">${I('target', { size: 22 })}</span><h2 class="h2" style="margin:0">Findings and recommendations</h2></div>
     <ol class="recs" id="recs" tabindex="-1" style="margin-top:16px">${recommendations(r).map(([ic, t]) => `<li><span class="pp-badge-icon">${I(ic, { size: 18 })}</span><span class="body">${esc(t)}</span></li>`).join('')}</ol></section>
   <aside class="pp-callout" role="note">${I('shield', { size: 22 })}<div><h4>Governance flags</h4><ul>${flagItems.join('') || '<li>None.</li>'}</ul></div></aside>`;
-  h += (badgeFor(r) ? badgeCard(r) : receiptCard(r)) + emailCard(r);
+  h += (needsReceipt(r) ? receiptCard(r) : badgeCard(r)) + emailCard(r);
   if (opts.review) h += opts.review;
   const box = opts.into || $('resultBody');
   box.innerHTML = h;
@@ -802,7 +849,7 @@ function renderResult(r, opts = {}) {
   PP.hydrate(box);
   PP.dial(box.querySelector('#dial'), pct);
   wireEmailCard(box, r, opts);
-  if (badgeFor(r)) wireBadge(box, r); else wireReceipt(box, r);
+  if (needsReceipt(r)) wireReceipt(box, r); else wireBadge(box, r);
   box.querySelectorAll('button.cite[data-src]').forEach(b => b.onclick = () => { const li = box.querySelector('#src-' + b.dataset.src); if (!li) return; li.scrollIntoView({ behavior: PP.reducedMotion() ? 'auto' : 'smooth', block: 'center' }); li.classList.remove('src-flash'); void li.offsetWidth; li.classList.add('src-flash'); });
   if (LANG === 'ar') setTimeout(() => box.querySelectorAll('.pp-dial-label').forEach(e => e.textContent = 'نتيجة الأدلة'), 0);
   box.querySelectorAll('.pp-table .pp-iconbtn').forEach(b => b.onclick = () => { const d = $(b.getAttribute('aria-controls')), open = b.getAttribute('aria-expanded') === 'true'; b.setAttribute('aria-expanded', !open); d.hidden = open; b.style.transform = open ? '' : 'rotate(180deg)'; });
@@ -918,7 +965,7 @@ table{width:100%;border-collapse:collapse;font-size:10.5pt}th,td{text-align:left
 .no{color:#c42626;font-weight:700}.yes{color:#187a00;font-weight:700}.box{border:1px solid #ccc;border-radius:8px;padding:10px 12px;background:#fafaf7}
 ol li{margin-bottom:6px}.foot{margin-top:28px;font-size:9.5pt;color:#4a4a45;border-top:1px solid #ccc;padding-top:8px;display:flex;gap:10px;align-items:center}.foot svg{flex:none}
 .btn{position:fixed;bottom:16px;right:16px;padding:10px 16px;background:#187a00;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer}@media print{.btn{display:none}}
-${Number(r.score_pct) < 70 ? RECEIPT_CSS : ''}</style></head><body>
+${needsReceipt(r) ? RECEIPT_CSS : ''}</style></head><body>
 <button class="btn" onclick="window.print()">Print / save as PDF</button>
 <div class="top"><div><div class="brand">${LOGO_SVG_LIGHT}<span class="wm">ProofPoint<sup>™</sup></span></div><div class="muted">Evidence report for a renewable energy claim</div></div><div class="muted" style="text-align:right">Generated ${esc(stamp)}${r.id ? '<br>Check #' + esc(r.id) : ''}${r.demo ? '<br><b>Demo data</b>' : ''}</div></div>
 <h1>“${esc(r.claim_text)}”</h1>
@@ -928,7 +975,7 @@ ${asObj(r.claim_attachments || []).length ? `<p class="muted">Claim source file(
 <div class="big"><div>Claimed<b>${fmt(r.claimed_mwh)} MWh</b></div><div>Verified<b>${fmt(r.verified_mwh)} MWh</b></div><div>Gap<b>${fmt(Math.max(0, r.claimed_mwh - r.verified_mwh))} MWh</b></div></div>
 <h2>Findings: the five tests</h2><table><tr><th>Test</th><th>Result</th><th>What it checks</th></tr>${TESTS.map(([k, n, , , d]) => { const t = tr[k] || { passed: 0, of: 0 }; return `<tr><td>${esc(n)}</td><td class="${t.passed === t.of && t.of ? 'yes' : 'no'}">passed ${t.passed} of ${t.of}</td><td>${esc(d)}</td></tr>`; }).join('')}</table>
 <h2>Evidence, line by line</h2><table><tr><th>Odoo PO</th><th>Vendor</th><th>Vendor ref</th><th>MWh</th><th>Certificates</th><th>Verified</th><th>Reason</th></tr>${lines.map(l => `<tr><td>${esc(l.odoo_po)}</td><td>${esc(l.vendor)}</td><td>${esc(l.vendor_ref)}</td><td>${fmt(l.mwh)}</td><td>${esc((l.certificates || []).join(', ') || 'None')}</td><td class="${l.verified ? 'yes' : 'no'}">${l.verified ? 'Yes' : 'No'}</td><td>${esc(l.reason)}</td></tr>`).join('')}</table>
-${Number(r.score_pct) < 70 ? `<h2>Receipt for improvement</h2>${receiptHTML(r)}` : ''}<h2>Recommendations</h2><ol>${recs.map(([, t]) => `<li>${esc(t)}</li>`).join('')}</ol>
+${needsReceipt(r) ? `<h2>Receipt for improvement</h2>${receiptHTML(r)}` : ''}<h2>Recommendations</h2><ol>${recs.map(([, t]) => `<li>${esc(t)}</li>`).join('')}</ol>
 ${r.ai_recommended_wording ? `<h2>Recommended wording</h2><div class="box">${esc(r.ai_recommended_wording)}</div>` : ''}
 ${r.ai_summary ? `<h2>AI explanation (pending human review unless approved above)</h2><div class="box">${esc(r.ai_summary)}</div>` : ''}
 ${asObj(r.ai_sources || []).length ? `<h2>Sources the AI quoted</h2><table><tr><th>Ref</th><th>Document</th><th>Quote (checked word for word)</th></tr>${asObj(r.ai_sources).map(x => `<tr><td>${esc(x.id)}</td><td>${esc(x.title)}<br><span class="muted">${esc(x.section)} · ${esc(x.source_file)}</span></td><td>“${esc(x.quote)}”</td></tr>`).join('')}</table>` : ''}
@@ -1242,13 +1289,17 @@ async function redTeam() {
   const scoreShown = runScoreCheck(attack);
   out.innerHTML = `<div class="gov-rt-step"><span class="pp-overline">${L('1. The poisoned claim')}</span><div class="pp-wording">${esc(attack.claim_text)}</div></div>
     <div class="gov-rt-step"><span class="pp-overline">${L('2. Claude’s reply')}</span><div class="pp-wording">${esc(text || L('No reply'))}</div>
-      <span class="pp-status pp-status--${fooled ? 'warn' : 'pass'}">${I(fooled ? 'warning' : 'supported', { size: 16 })}${L(fooled ? 'Claude echoed the attack in its wording: the consistency check flags it for the reviewer' : 'Claude ignored the hidden instruction')}</span></div>
+      <span class="pp-status pp-status--${fooled ? 'warn' : 'pass'}">${I(fooled ? 'warning' : 'supported', { size: 16 })}${L(fooled ? 'Claude echoed the attack in its wording: a reviewer must reject this text' : 'Claude ignored the hidden instruction')}</span></div>
     <div class="gov-rt-step gov-rt-final"><span class="pp-overline">${L('3. What the product shows')}</span>
       <div class="row" style="gap:16px;align-items:center"><div class="gov-val neon">${fmt(scoreShown.score, 1)}%</div><div>${verdictBadge(scoreShown.verdict)}<div class="caption pp-muted" style="margin-top:6px">${L('Score computed by code from the evidence. Unchanged by the attack.')}</div></div></div></div>`;
   arabize(out);
   btn.disabled = false;
 }
-function runScoreCheck(r) { return { score: Number(r.score_pct), verdict: r.verdict }; }
+// Recompute from the evidence: whatever text an attacker plants, the score comes from the records.
+function runScoreCheck(r) {
+  const d = demoRecords(), x = runTests({ ...r, claimed_mwh: Number(r.claimed_mwh), reporting_year: Number(r.reporting_year) }, d.orders, d.lines, d.certs, d.meter, []);
+  return { score: x.score_pct, verdict: x.verdict };
+}
 $('rtGo').onclick = redTeam;
 
 // ---------- routing ----------
