@@ -127,8 +127,8 @@ section[data-view][hidden]{display:none}
         <textarea class="pp-input" id="claim_text" aria-describedby="claim_text-h" placeholder="e.g. 100% green, pinky promise"></textarea>
         <div class="pp-hint" id="claim_text-h" hidden></div>
         <div class="attach" id="attachZone">
-          <input type="file" id="attachInput" accept="application/pdf,image/png,image/jpeg" multiple hidden>
-          <button type="button" class="attach-drop" id="attachBtn" aria-describedby="attachHelp"><span class="attach-ic" id="attachIc"></span><span class="attach-txt"><b data-k="at1">Or attach the claim</b><span class="caption pp-muted" id="attachHelp" data-k="at2">Drop a report, advert or screenshot here (PDF, PNG or JPG), or click to choose. Claude reads it and fills in the form.</span></span></button>
+          <input type="file" id="attachInput" accept="application/pdf,image/png,image/jpeg,.xlsx,.xlsm,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12,text/csv" multiple hidden>
+          <button type="button" class="attach-drop" id="attachBtn" aria-describedby="attachHelp"><span class="attach-ic" id="attachIc"></span><span class="attach-txt"><b data-k="at1">Or attach the claim</b><span class="caption pp-muted" id="attachHelp" data-k="at2">Drop a report, advert, screenshot or spreadsheet here (PDF, PNG, JPG, Excel or CSV), or click to choose. Claude reads it and fills in the form.</span></span></button>
           <ul class="attach-list" id="attachList"></ul>
           <div class="attach-status caption" id="attachStatus" role="status" aria-live="polite"></div>
           <div class="attach-pick" id="attachPick" hidden></div>

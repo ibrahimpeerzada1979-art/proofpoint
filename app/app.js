@@ -9,6 +9,7 @@ Object.assign(PP.icons, {
   mail: { d: 'Email', b: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path class="pp-a" d="M3.8 7l8.2 6 8.2-6"/>' },
   send: { d: 'Send', b: '<path d="M20.5 3.5L3.5 10.6l6.7 2.7 2.7 6.7z"/><path class="pp-a" d="M20.5 3.5l-10.3 9.8"/>' },
   clock: { d: 'Time', b: '<circle cx="12" cy="12" r="8.5"/><path class="pp-a" d="M12 7.5V12l3 2"/>' },
+  sheet: { d: 'Spreadsheet', b: '<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5 9h17M3.5 14.5h17M9.5 9v11.5"/><path class="pp-a" d="M3.5 6.2h17"/>' },
   paperclip: { d: 'Attach a file', b: '<path d="M20.5 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/><circle class="pp-a" cx="19" cy="4.5" r="1.3"/>' },
   eye: { d: 'Easy read, visibility', b: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle class="pp-a" cx="12" cy="12" r="3"/>' },
   sun: { d: 'White background', b: '<circle class="pp-a" cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/>' },
@@ -645,7 +646,7 @@ async function saveBadge(r, size) {
   if (downloads) { await downloads.save({ filename: name, data: blob }); return name; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return name;
 }
-window.__ppBadges = { drawBadge, drawReceipt, drawI4, shareCard, runScoreCheck, setDownloads: d => { downloads = d; }, receiptData, badgeCaption, SOCIAL, render: r => renderResult(r), report: r => reportHTML(r) };   // test hook
+window.__ppBadges = { readXlsx, readCsv, kindOf: f => kindOf(f), drawBadge, drawReceipt, drawI4, shareCard, runScoreCheck, setDownloads: d => { downloads = d; }, receiptData, badgeCaption, SOCIAL, render: r => renderResult(r), report: r => reportHTML(r) };   // test hook
 function wireBadge(box, r) {
   const card = box.querySelector('.badge-card'); if (!card) return;
   paintLegend(card);
@@ -1535,6 +1536,67 @@ const ATT = [];                    // [{ id, name, type, size, file, assetId?, t
 let current_attachments = [];      // what gets saved with the next check
 const MAX_FILES = 5, MAX_BYTES = 32 * 1024 * 1024;
 const ACCEPT = ['application/pdf', 'image/png', 'image/jpeg'];
+// What a file is, by its extension first (browsers often report spreadsheets and CSV with odd types).
+const kindOf = f => { const n = (f.name || '').toLowerCase();
+  if (/\.(xlsx|xlsm)$/.test(n)) return 'sheet'; if (/\.csv$/.test(n)) return 'csv'; if (/\.xls$/.test(n)) return 'xls';
+  if (f.type === 'application/pdf' || /\.pdf$/.test(n)) return 'pdf'; if (/^image\/(png|jpeg)$/.test(f.type) || /\.(png|jpe?g)$/.test(n)) return 'image'; return ''; };
+const SHEET_MAX_CHARS = 150000, SHEET_MAX_ROWS = 2000;
+// Read a ZIP archive (an .xlsx is one) with the browser's own decompressor: no third-party code runs on the file.
+async function unzip(buf) {
+  const v = new DataView(buf), u8 = new Uint8Array(buf), out = {};
+  let e = -1; for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (v.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('not a valid .xlsx file');
+  const n = v.getUint16(e + 10, true); let p = v.getUint32(e + 16, true);
+  const dec = new TextDecoder();
+  for (let k = 0; k < n && k < 4000; k++) {
+    if (v.getUint32(p, true) !== 0x02014b50) break;
+    const method = v.getUint16(p + 10, true), csize = v.getUint32(p + 20, true), usize = v.getUint32(p + 24, true);
+    const nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), off = v.getUint32(p + 42, true);
+    const name = dec.decode(u8.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+    if (!/^xl\/(workbook\.xml|sharedStrings\.xml|worksheets\/sheet\d+\.xml|_rels\/workbook\.xml\.rels)$/.test(name)) continue;
+    if (usize > 60 * 1024 * 1024) throw new Error('the workbook is too large to read');
+    const start = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true), data = u8.subarray(start, start + csize);
+    if (method === 0) out[name] = dec.decode(data);
+    else if (method === 8) out[name] = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  }
+  return out;
+}
+// Turn an .xlsx into labelled plain text, sheet by sheet: "[Book.xlsx, sheet Q1, row 4] A | B | C".
+async function readXlsx(file) {
+  const z = await unzip(await file.arrayBuffer()), P = s => new DOMParser().parseFromString(s || '<x/>', 'application/xml');
+  const tx = el => [...el.getElementsByTagName('t')].map(t => t.textContent).join('');
+  const shared = [...P(z['xl/sharedStrings.xml']).getElementsByTagName('si')].map(tx);
+  const rels = Object.fromEntries([...P(z['xl/_rels/workbook.xml.rels']).getElementsByTagName('Relationship')].map(r => [r.getAttribute('Id'), r.getAttribute('Target')]));
+  const sheets = [...P(z['xl/workbook.xml']).getElementsByTagName('sheet')].map((sh, i) => {
+    const t = rels[sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id')] || `worksheets/sheet${i + 1}.xml`;
+    return { name: sh.getAttribute('name') || 'Sheet ' + (i + 1), path: 'xl/' + t.replace(/^\/?xl\//, '').replace(/^\//, '') };
+  });
+  let text = '', rows = 0;
+  for (const sh of sheets) {
+    const doc = P(z[sh.path]);
+    for (const row of doc.getElementsByTagName('row')) {
+      if (rows >= SHEET_MAX_ROWS || text.length > SHEET_MAX_CHARS) break;
+      const cells = [...row.getElementsByTagName('c')].map(c => {
+        const t = c.getAttribute('t'), vv = c.getElementsByTagName('v')[0], val = vv ? vv.textContent : '';
+        return t === 's' ? (shared[Number(val)] || '') : t === 'inlineStr' ? tx(c) : t === 'b' ? (val === '1' ? 'TRUE' : 'FALSE') : val;
+      }).map(x => String(x).replace(/\s+/g, ' ').trim()).filter(Boolean);
+      if (cells.length) { text += `[${file.name}, sheet ${sh.name}, row ${row.getAttribute('r') || rows + 1}] ${cells.join(' | ')}\n`; rows++; }
+    }
+  }
+  return { text, rows, sheets: sheets.length };
+}
+// CSV: one labelled line per row, cells joined with " | " (quoted commas kept).
+async function readCsv(file) {
+  const raw = (await file.text()).replace(/^\uFEFF/, ''); const out = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < raw.length && out.length < SHEET_MAX_ROWS; i++) { const ch = raw[i];
+    if (q) { if (ch === '"' && raw[i + 1] === '"') { cell += '"'; i++; } else if (ch === '"') q = false; else cell += ch; }
+    else if (ch === '"') q = true; else if (ch === ',' || ch === ';' || ch === '\t') { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && raw[i + 1] === '\n') i++; row.push(cell); out.push(row); row = []; cell = ''; } else cell += ch; }
+  if (cell || row.length) { row.push(cell); out.push(row); }
+  let text = '', rows = 0;
+  out.forEach((r, i) => { const c = r.map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean); if (c.length && text.length < SHEET_MAX_CHARS) { text += `[${file.name}, row ${i + 1}] ${c.join(' | ')}\n`; rows++; } });
+  return { text, rows };
+}
 const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 function attStatus(msg, tone) { const s = $('attachStatus'); s.textContent = msg ? L(msg) : ''; s.dataset.tone = tone || ''; }
 async function loadPdf() {
@@ -1565,23 +1627,30 @@ async function readPdf(file) {
   return { text, images, pages: doc.numPages };
 }
 function renderAtt() {
-  $('attachList').innerHTML = ATT.map(a => `<li class="attach-chip" data-id="${a.id}">${I(a.type === 'application/pdf' ? 'receipt' : 'image', { size: 16 })}<span class="attach-name">${esc(a.name)}</span><span class="caption pp-muted">${kb(a.size)}${a.pages ? ' · ' + a.pages + ' ' + L(a.pages === 1 ? 'page' : 'pages') : ''}${a.assetId ? ' · ' + L('kept for audit') : ''}</span><button type="button" class="pp-iconbtn attach-x" data-rm="${a.id}" aria-label="${esc(L('Remove') + ' ' + a.name)}">${I('close', { size: 14 })}</button></li>`).join('');
+  $('attachList').innerHTML = ATT.map(a => `<li class="attach-chip" data-id="${a.id}">${I(a.kind === 'pdf' ? 'receipt' : a.kind === 'sheet' || a.kind === 'csv' ? 'sheet' : 'image', { size: 16 })}<span class="attach-name">${esc(a.name)}</span><span class="caption pp-muted">${kb(a.size)}${a.pages ? ' · ' + a.pages + ' ' + L(a.pages === 1 ? 'page' : 'pages') : ''}${a.rows != null ? ' · ' + fmt(a.rows) + ' ' + L(a.rows === 1 ? 'row' : 'rows') + (a.sheets > 1 ? ', ' + a.sheets + ' ' + L('sheets') : '') : ''}${a.assetId ? ' · ' + L('kept for audit') : ''}</span><button type="button" class="pp-iconbtn attach-x" data-rm="${a.id}" aria-label="${esc(L('Remove') + ' ' + a.name)}">${I('close', { size: 14 })}</button></li>`).join('');
   $('attachList').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const i = ATT.findIndex(a => a.id === b.dataset.rm); if (i >= 0) ATT.splice(i, 1); current_attachments = ATT.filter(a => a.assetId).map(a => ({ asset_id: a.assetId, name: a.name, type: a.type, size: a.size })); renderAtt(); if (!ATT.length) { $('attachPick').hidden = true; attStatus(''); } });
 }
 async function addFiles(list) {
   if (attachBusy) return;
   const files = [...list];
-  const bad = files.filter(f => !ACCEPT.includes(f.type));
-  if (bad.length) attStatus('Only PDF, PNG or JPG files can be read. Skipped: ' + bad.map(f => f.name).join(', '), 'warn');
-  const ok = files.filter(f => ACCEPT.includes(f.type) && f.size <= MAX_BYTES).slice(0, MAX_FILES - ATT.length);
+  const old = files.filter(f => kindOf(f) === 'xls'), bad = files.filter(f => !kindOf(f));
+  if (old.length) attStatus('Older .xls files can’t be read here. In Excel, use File › Save As › Excel Workbook (.xlsx), then attach it. Skipped: ' + old.map(f => f.name).join(', '), 'warn');
+  else if (bad.length) attStatus('Only PDF, PNG, JPG, Excel (.xlsx) or CSV files can be read. Skipped: ' + bad.map(f => f.name).join(', '), 'warn');
+  const ok = files.filter(f => ['pdf', 'image', 'sheet', 'csv'].includes(kindOf(f)) && f.size <= MAX_BYTES).slice(0, MAX_FILES - ATT.length);
   if (!ok.length) return;
   if (!sample) { attStatus('Reading attachments needs Claude, so open this page in claude.ai. You can still type the claim.', 'warn'); return; }
   attachBusy = true; $('attachBtn').disabled = true; $('attachPick').hidden = true;
   try {
-    for (const f of ok) ATT.push({ id: Math.random().toString(36).slice(2), name: f.name, type: f.type, size: f.size, file: f });
+    for (const f of ok) ATT.push({ id: Math.random().toString(36).slice(2), name: f.name, type: f.type || ({ sheet: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', csv: 'text/csv' })[kindOf(f)] || '', kind: kindOf(f), size: f.size, file: f });
     renderAtt();
     attStatus('Reading your file…');
-    for (const a of ATT) if (a.type === 'application/pdf' && a.text === undefined) { const r = await readPdf(a.file); Object.assign(a, r); }
+    for (const a of ATT) if (a.text === undefined) {
+      if (a.kind === 'pdf') Object.assign(a, await readPdf(a.file));
+      else if (a.kind === 'sheet') Object.assign(a, await readXlsx(a.file));
+      else if (a.kind === 'csv') Object.assign(a, await readCsv(a.file));
+    }
+    const emptySheet = ATT.find(a => (a.kind === 'sheet' || a.kind === 'csv') && !a.text);
+    if (emptySheet && ATT.every(a => a.kind === 'sheet' || a.kind === 'csv') && ATT.every(a => !a.text)) { attStatus('That spreadsheet has no text to read. Check it has the claim in a cell, or type the claim.', 'warn'); return; }
     renderAtt();
     // keep a copy with the check, for audit
     if (assets) {
@@ -1593,13 +1662,13 @@ async function addFiles(list) {
     attStatus('Claude is reading it for energy claims…');
     const lim = await sample.limits().catch(() => null), maxImg = (lim && lim.images && lim.images.maxCount) || 0;
     const imgs = [], names = [];
-    ATT.forEach(a => { if (a.type !== 'application/pdf') { imgs.push(a.file); names.push(a.name); } else (a.images || []).forEach((b, i) => { imgs.push(b); names.push(`${a.name}, page ${i + 1} (scanned)`); }); });
+    ATT.forEach(a => { if (a.kind === 'image') { imgs.push(a.file); names.push(a.name); } else if (a.kind === 'pdf') (a.images || []).forEach((b, i) => { imgs.push(b); names.push(`${a.name}, page ${i + 1} (scanned)`); }); });
     if (imgs.length && !maxImg) throw { code: 'images_unavailable' };
     const sendImgs = imgs.slice(0, maxImg), docText = ATT.map(a => a.text || '').join('\n').slice(0, 150000);
     const prompt = 'You are ProofPoint\'s claim reader. Find every public claim about renewable, green, clean, solar, wind or low-carbon ELECTRICITY or ENERGY use in the material below. Use ONLY what the material says; do not invent figures.\n' +
       'Reply with JSON only: {"claims": [{"claim_text": "the claim copied word for word as written, max 300 characters", "claimed_mwh": number or null (convert GWh to MWh and kWh to MWh; null for percentages or when no quantity is stated), "reporting_year": number or null, "site": "site or facility named, or null", "claimant": "company making the claim, or null", "where": "file name and page, or image name"}]}. If there are none, reply {"claims": []}. At most 8 claims, strongest first.\n' +
       (sendImgs.length ? '\nImages attached, in order: ' + names.slice(0, sendImgs.length).join('; ') + '\n' : '') +
-      (docText ? '\nText extracted from the PDF(s):\n' + docText : '');
+      (docText ? '\nText extracted from the attached files (PDF pages, and spreadsheet rows labelled with sheet and row; cells separated by " | "):\n' + docText : '');
     const v = await sample.json(prompt, sendImgs.length ? { images: sendImgs, modelTier: 'default' } : { modelTier: 'default' });
     const claims = (Array.isArray(v && v.claims) ? v.claims : []).filter(c => c && c.claim_text).slice(0, 8);
     const plain = docText.replace(/\s+/g, ' ').toLowerCase();
